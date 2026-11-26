@@ -36,7 +36,7 @@ export default async function PricingPage({
           </p>
           <p className="mt-0.5 text-[13px] text-muted">
             Sie starten mit 2 Gratis-Credits. Schalten Sie jetzt alle
-            Modelltests frei und üben Sie unbegrenzt unter echten
+            Modelltests frei und üben Sie unter echten
             Prüfungsbedingungen — wählen Sie unten Ihren Plan.
           </p>
         </Card>

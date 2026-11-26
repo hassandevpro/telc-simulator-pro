@@ -130,12 +130,12 @@ export function AbgabeView({ sessionId, parts }: AbgabeViewProps) {
         {summary.map((row, index) => (
           <div
             key={index}
-            className="flex items-center justify-between px-4 py-2.5 text-[13px]"
+            className="flex items-center justify-between gap-3 px-4 py-2.5 text-[13px]"
           >
             <span>
               {row.sectionLabel} · {row.partLabel}
             </span>
-            <span className="font-mono tabular-nums text-muted">
+            <span className="shrink-0 text-right font-mono tabular-nums text-muted">
               {row.isWriting
                 ? row.answered > 0
                   ? `bearbeitet (${row.words} Wörter)`

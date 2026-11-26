@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ExamStructure } from "@/types/exam";
@@ -31,11 +32,24 @@ export function ExamNav({ sessionId, structure }: ExamNavProps) {
 
   const sections = structure.schriftlichePruefung.sections;
 
+  // La barre défile horizontalement sur petit écran : le Teil courant est
+  // ramené au centre. Seul le défilement de la barre bouge, jamais la page.
+  const navRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const nav = navRef.current;
+    const active = nav?.querySelector('[aria-current="page"]');
+    if (!nav || !active) return;
+    const box = nav.getBoundingClientRect();
+    const item = active.getBoundingClientRect();
+    nav.scrollLeft += item.left - box.left - (box.width - item.width) / 2;
+  }, [current]);
+
   return (
     <nav
+      ref={navRef}
       aria-label="Prüfungsteile"
       className={
-        "flex items-stretch gap-6 overflow-x-auto px-4 " +
+        "flex min-w-0 items-stretch gap-6 overflow-x-auto px-4 " +
         (locked ? "pointer-events-none opacity-50" : "")
       }
     >
@@ -67,7 +81,7 @@ export function ExamNav({ sessionId, structure }: ExamNavProps) {
                     aria-current={active ? "page" : undefined}
                     tabIndex={locked ? -1 : undefined}
                     className={
-                      "border px-2 py-0.5 text-[12px] rounded-sm " +
+                      "whitespace-nowrap border px-2 py-2 text-[12px] rounded-sm sm:py-0.5 " +
                       "transition-colors duration-100 " +
                       (active
                         ? "border-border border-b-accent border-b-2 bg-surface font-medium text-foreground"

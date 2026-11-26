@@ -30,7 +30,7 @@ export function Select({
     <select
       className={
         "border border-border bg-background text-foreground rounded-sm " +
-        "px-2 py-1 text-[13px] transition-colors duration-100 " +
+        "max-w-full px-2 py-1.5 text-[16px] transition-colors duration-100 sm:py-1 sm:text-[13px] " +
         "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent " +
         "disabled:cursor-not-allowed disabled:bg-surface disabled:text-muted " +
         className

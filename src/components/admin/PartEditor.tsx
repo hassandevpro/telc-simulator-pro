@@ -200,7 +200,7 @@ export function PartEditor({
             </span>
             <input
               type="file"
-              accept="audio/*"
+              accept=".mp3,.m4a,.aac"
               disabled={busy}
               className="text-[12px]"
               onChange={(event) => {

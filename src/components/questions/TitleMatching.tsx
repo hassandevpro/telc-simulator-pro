@@ -60,9 +60,9 @@ export function TitleMatching({
             <Card key={question.id} className="p-4">
               <div className="flex gap-3">
                 <span className="text-[13px] font-semibold">{number}</span>
-                <div className="flex-1">
+                <div className="min-w-0 flex-1">
                   <p className="leading-relaxed">{question.content.text}</p>
-                  <div className="mt-3 flex items-center gap-2">
+                  <div className="mt-3 flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-2">
                     <label
                       htmlFor={question.id}
                       className="text-[12px] uppercase tracking-wide text-muted"
@@ -76,7 +76,7 @@ export function TitleMatching({
                       onChange={(event) =>
                         setAnswer(question.id, event.target.value || null)
                       }
-                      className="max-w-md"
+                      className="w-full sm:w-auto sm:max-w-md"
                     />
                   </div>
                 </div>

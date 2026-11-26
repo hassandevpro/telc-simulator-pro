@@ -103,7 +103,8 @@ export default async function DashboardPage({
             </p>
             <p className="mt-0.5 text-[13px] text-muted">
               Schalten Sie ab dem Plan Student alle Modelltests frei und üben
-              Sie unbegrenzt unter echten Prüfungsbedingungen.
+              Sie unter echten Prüfungsbedingungen. 1 Credit = 1 komplette
+              Prüfung.
             </p>
           </div>
           <a

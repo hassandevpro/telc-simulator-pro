@@ -125,9 +125,11 @@ export function ExamShell({ sessionId, children }: ExamShellProps) {
     <div className="flex min-h-screen flex-col">
       <header className="relative sticky top-0 z-40 border-b border-border bg-background">
         <LockOverlay />
-        <div className="flex items-center justify-between">
+        {/* Sur téléphone, chrono et sauvegarde au-dessus, navigation sur
+            toute la largeur ; sur une seule ligne à partir de sm. */}
+        <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between">
           <ExamNav sessionId={sessionId} structure={structure} />
-          <div className="flex items-center gap-3">
+          <div className="flex shrink-0 items-center justify-between gap-3 border-b border-border py-1.5 sm:justify-end sm:border-b-0 sm:py-0">
             <SaveIndicator status={autosaveStatus} />
             <GlobalTimer onExpire={handleExpire} />
           </div>
@@ -159,7 +161,7 @@ function SaveIndicator({ status }: { status: AutosaveStatus }) {
     <span
       aria-live="polite"
       className={
-        "min-w-24 text-right text-[11px] " +
+        "min-w-24 pl-4 text-[11px] sm:pl-0 sm:text-right " +
         (status === "error" || status === "locked" ? "text-danger" : "text-muted")
       }
     >

@@ -42,11 +42,11 @@ export function MultipleChoice({
                 <span className="font-semibold">{number}</span>
                 <span>{question.content.question}</span>
               </legend>
-              <div className="mt-2.5 space-y-1.5 pl-6">
+              <div className="mt-2.5 sm:space-y-1.5 sm:pl-6">
                 {question.content.options.map((option) => (
                   <label
                     key={option.id}
-                    className="flex cursor-pointer items-baseline gap-2.5 text-[13px]"
+                    className="flex cursor-pointer items-baseline gap-2.5 py-2 text-[13px] sm:py-0"
                   >
                     <input
                       type="radio"

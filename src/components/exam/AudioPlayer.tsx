@@ -94,11 +94,11 @@ export function AudioPlayer({ sessionId, audioId }: AudioPlayerProps) {
 
       {isPlaying ? (
         <div>
-          <div className="flex items-baseline justify-between">
+          <div className="flex items-baseline justify-between gap-3">
             <span className="text-[13px] font-medium">
               Wiedergabe läuft — die Navigation ist gesperrt.
             </span>
-            <span className="font-mono text-[13px] tabular-nums text-muted">
+            <span className="shrink-0 whitespace-nowrap font-mono text-[13px] tabular-nums text-muted">
               {formatSeconds(elapsed)}
               {duration ? ` / ${formatSeconds(duration)}` : ""}
             </span>

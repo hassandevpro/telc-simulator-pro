@@ -2,11 +2,10 @@ import { mkdir, readdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-guard";
-import { newAudioFileId, uniqueAudioFileName } from "@/lib/audio-path";
+import { audioUploadProblem, newAudioFileId, uniqueAudioFileName } from "@/lib/audio-path";
 import { getSupabaseStorage } from "@/lib/supabase-storage";
 
 const UPLOAD_DIR = path.join(process.cwd(), "public", "uploads", "audio");
-const MAX_BYTES = 20 * 1024 * 1024;
 
 /**
  * Bibliothèque audio (Hören) — ADMIN uniquement. Supabase Storage en priorité
@@ -65,11 +64,9 @@ export async function POST(request: Request) {
       { status: 400 },
     );
   }
-  if (file.size > MAX_BYTES) {
-    return NextResponse.json(
-      { error: "Datei zu groß (max. 20 MB)." },
-      { status: 400 },
-    );
+  const problem = audioUploadProblem(file.name, file.size);
+  if (problem) {
+    return NextResponse.json({ error: problem }, { status: 400 });
   }
 
   // Nom UNIQUE : un fichier existant n'est jamais remplacé.

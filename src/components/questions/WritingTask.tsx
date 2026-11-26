@@ -63,12 +63,12 @@ export function WritingTask({ sessionId, question, label }: WritingTaskProps) {
         autoComplete="off"
         className={
           "mt-4 min-h-64 w-full resize-y border border-border bg-background " +
-          "p-3 text-[14px] leading-relaxed rounded-sm " +
+          "p-3 text-[16px] leading-relaxed rounded-sm sm:text-[14px] " +
           "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent"
         }
       />
 
-      <div className="mt-1.5 flex items-baseline justify-between text-[12px]">
+      <div className="mt-1.5 flex flex-wrap items-baseline justify-between gap-x-3 text-[12px]">
         <span className="text-muted">
           {pasteBlocked
             ? "Einfügen ist in der Prüfung deaktiviert."

@@ -1,6 +1,7 @@
 "use client";
 
 import { createClient } from "@supabase/supabase-js";
+import { audioUploadProblem } from "@/lib/audio-path";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -27,6 +28,10 @@ export interface UploadAudioResult {
 export async function uploadAudioFromBrowser(
   file: File,
 ): Promise<UploadAudioResult> {
+  // La taille ne peut être contrôlée qu'ici pour l'envoi direct à Supabase.
+  const problem = audioUploadProblem(file.name, file.size);
+  if (problem) return { error: problem };
+
   const signResponse = await fetch("/api/admin/audio/sign", {
     method: "POST",
     headers: { "Content-Type": "application/json" },

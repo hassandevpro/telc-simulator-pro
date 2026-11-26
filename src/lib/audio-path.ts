@@ -41,6 +41,27 @@ export function uniqueAudioFileName(base: string, random: string): string {
   return `${Date.now()}-${random}-${safe || "audio"}`;
 }
 
+/**
+ * Plus gros audio accepté à l'envoi. Les candidats écoutent sur mobile, en
+ * réseau lent : un MP3 mono de 5 minutes à 64 kbit/s pèse environ 2,4 Mo,
+ * contre 9 Mo en WAV. Les audios déjà en ligne ne sont pas concernés.
+ */
+export const MAX_AUDIO_UPLOAD_BYTES = 5 * 1024 * 1024;
+
+/** Formats compressés lus par les navigateurs mobiles, iOS compris. */
+const COMPRESSED_AUDIO_NAME = /.(mp3|m4a|aac)$/i;
+
+/** Message de refus d'un nouvel audio, ou null s'il est acceptable. */
+export function audioUploadProblem(name: string, size?: number): string | null {
+  if (!COMPRESSED_AUDIO_NAME.test(name)) {
+    return "Nur komprimierte Audiodateien (MP3, M4A, AAC) sind erlaubt. WAV ist für mobile Netze zu groß: bitte als MP3 (mono, 64 kbit/s) exportieren.";
+  }
+  if (size !== undefined && size > MAX_AUDIO_UPLOAD_BYTES) {
+    return "Datei zu groß (max. 5 MB). Bitte als MP3 (mono, 64 kbit/s) exportieren.";
+  }
+  return null;
+}
+
 /** Identifiant aléatoire court pour nommer un nouvel audio. */
 export function newAudioFileId(): string {
   return crypto.randomUUID().slice(0, 8);

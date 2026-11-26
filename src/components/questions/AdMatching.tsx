@@ -66,12 +66,12 @@ export function AdMatching({
           return (
             <div
               key={question.id}
-              className="flex items-center gap-3 px-4 py-2.5"
+              className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5 sm:flex-nowrap"
             >
               <span className="w-6 shrink-0 text-[13px] font-semibold">
                 {number}
               </span>
-              <p className="flex-1 text-[13px] leading-snug">
+              <p className="min-w-0 flex-1 text-[13px] leading-snug">
                 {question.content.situation}
               </p>
               <Select
@@ -82,7 +82,7 @@ export function AdMatching({
                   setAnswer(question.id, event.target.value || null)
                 }
                 placeholder="–"
-                className="w-56 shrink-0"
+                className="w-full sm:w-56 sm:shrink-0"
               />
             </div>
           );
