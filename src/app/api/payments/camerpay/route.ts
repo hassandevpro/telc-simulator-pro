@@ -66,12 +66,12 @@ export async function POST(request: Request) {
   const session = await auth();
   const user = session?.user;
   if (!user?.id || !user.email) {
-    return NextResponse.json({ error: "Nicht angemeldet." }, { status: 401 });
+    return NextResponse.json({ error: "Non connecté." }, { status: 401 });
   }
 
   const parsed = schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
-    return NextResponse.json({ error: "Ungültige Angaben." }, { status: 400 });
+    return NextResponse.json({ error: "Données invalides." }, { status: 400 });
   }
   const { plan } = parsed.data;
 
@@ -104,12 +104,12 @@ export async function POST(request: Request) {
   } else {
     const price = getPlanPrice(plan);
     if (!price) {
-      return NextResponse.json({ error: "Ungültiger Plan." }, { status: 400 });
+      return NextResponse.json({ error: "Offre invalide." }, { status: 400 });
     }
     amount = Math.round(price.xaf);
   }
   if (amount <= 0) {
-    return NextResponse.json({ error: "Ungültiger Betrag." }, { status: 400 });
+    return NextResponse.json({ error: "Montant invalide." }, { status: 400 });
   }
 
   // ── Numéro du payeur : proposé par le client, VALIDÉ par le serveur ────
@@ -120,21 +120,25 @@ export async function POST(request: Request) {
     select: { phone: true, name: true },
   });
   if (!account) {
-    return NextResponse.json({ error: "Nicht angemeldet." }, { status: 401 });
+    return NextResponse.json({ error: "Non connecté." }, { status: 401 });
   }
   const customerPhone = normalizeCameroonMsisdn(parsed.data.phone ?? account.phone);
   if (!customerPhone) {
     return NextResponse.json(
-      { error: "Ungültige Telefonnummer (Kamerun, 9 Ziffern)." },
+      { error: "Numéro invalide : saisissez les 9 chiffres de votre numéro camerounais (6XXXXXXXX)." },
       { status: 400 },
     );
   }
 
+  // Compte créé avec Google : pas encore de numéro. On garde celui du
+  // paiement, sans jamais remplacer un numéro déjà enregistré.
+  if (!account.phone) {
+    await db.user
+      .updateMany({ where: { id: user.id, phone: null }, data: { phone: customerPhone } })
+      .catch((cause: unknown) => console.error("[payments/camerpay] téléphone non enregistré", cause));
+  }
+
   const origin = new URL(request.url).origin;
-  const returnUrl =
-    plan === "CENTER"
-      ? `${origin}/center?payment=pending`
-      : `${origin}/dashboard?payment=pending`;
 
   try {
     // Réutilise une tentative inaboutie (cf. RETRY_WINDOW_MS) — sinon
@@ -182,8 +186,9 @@ export async function POST(request: Request) {
       paymentMethod: CAMERPAY_PAYMENT_METHOD,
       // SEULE source d'activation.
       callbackUrl: `${origin}/api/payments/camerpay/webhook`,
-      // Retour navigateur : purement informatif, n'active jamais rien.
-      returnUrl,
+      // Retour navigateur : page de suivi, purement informative, qui n'active
+      // jamais rien.
+      returnUrl: `${origin}/payment/${invoiceId}`,
     });
 
     // Mémorise le transaction_uuid pour la relecture serveur au webhook. Une
@@ -206,19 +211,19 @@ export async function POST(request: Request) {
       // règlement : impossible d'envoyer l'utilisateur payer.
       console.error("[payments/camerpay] réponse sans pay_url");
       return NextResponse.json(
-        { error: "Zahlung derzeit nicht möglich." },
+        { error: "Paiement momentanément impossible. Réessayez dans quelques minutes." },
         { status: 502 },
       );
     }
 
-    return NextResponse.json({ url: result.payUrl });
+    return NextResponse.json({ url: result.payUrl, ref: invoiceId });
   } catch (cause) {
     // Timeout, 5xx, corps illisible… La trace reste PENDING et pourra être
     // rejouée sous le même merchant_invoice_id. Aucun détail prestataire
     // n'est renvoyé au navigateur.
     console.error("[payments/camerpay] init", cause);
     return NextResponse.json(
-      { error: "Zahlung derzeit nicht möglich." },
+      { error: "Paiement momentanément impossible. Réessayez dans quelques minutes." },
       { status: 502 },
     );
   }

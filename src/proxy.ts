@@ -18,6 +18,7 @@ export default auth;
 export const config = {
   matcher: [
     "/dashboard/:path*",
+    "/payment/:path*",
     "/results/:path*",
     "/admin/:path*",
     "/center/:path*",

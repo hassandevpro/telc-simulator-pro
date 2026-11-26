@@ -6,6 +6,7 @@ import { getPlanPrice } from "@/config/pricing";
 import { creditsForPlan } from "@/config/credits";
 import { creditsForGrant, grantWindow } from "@/lib/center-pricing";
 import { memberHasActiveSeat, seatPeriodState } from "@/lib/center-seats";
+import { sendPaymentReceiptSafely } from "@/lib/payment-receipt";
 import type { Prisma } from "@/generated/prisma/client";
 
 /**
@@ -43,7 +44,9 @@ const DAY_MS = 86_400_000;
  * false, un paiement déjà SUCCESS (ou FAILED) est un no-op renvoyant true.
  */
 export async function activatePlanByRef(providerRef: string): Promise<boolean> {
-  return db.$transaction(
+  // Vrai pour le SEUL appel qui a réservé le paiement : lui seul envoie le reçu.
+  let activatedNow = false;
+  const found = await db.$transaction(
     async (tx) => {
       // Réservation atomique. C'EST le verrou d'idempotence.
       const claimed = await tx.payment.updateMany({
@@ -54,6 +57,7 @@ export async function activatePlanByRef(providerRef: string): Promise<boolean> {
       const payment = await tx.payment.findUnique({ where: { providerRef } });
       if (!payment) return false; // référence inconnue
       if (claimed.count === 0) return true; // déjà traité — aucun effet
+      activatedNow = true;
 
       const now = Date.now();
       const user = await tx.user.findUnique({
@@ -140,6 +144,10 @@ export async function activatePlanByRef(providerRef: string): Promise<boolean> {
     // 5 s (défaut) est court pour une transaction qui écrit 3 tables.
     { timeout: 15_000 },
   );
+  // Après le COMMIT seulement : un e-mail ne doit ni précéder les droits, ni
+  // pouvoir annuler leur octroi.
+  if (activatedNow) await sendPaymentReceiptSafely(providerRef);
+  return found;
 }
 
 /**

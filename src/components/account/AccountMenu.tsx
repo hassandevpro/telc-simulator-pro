@@ -102,6 +102,9 @@ export function AccountMenu({
             <MenuLink href="/results" onClick={() => setOpen(false)}>
               Ergebnisse
             </MenuLink>
+            <MenuLink href="/dashboard/billing" onClick={() => setOpen(false)}>
+              Paiements
+            </MenuLink>
             <MenuLink href="/pricing" onClick={() => setOpen(false)}>
               Plan ändern
             </MenuLink>

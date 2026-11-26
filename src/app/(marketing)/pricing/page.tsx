@@ -6,6 +6,8 @@ import { CENTER_SEAT_PRICE, PLAN_PRICES, type PayablePlan } from "@/config/prici
 import { WHATSAPP_DISPLAY, whatsappLink } from "@/config/contact";
 import { auth } from "@/lib/auth";
 import { premiumActiveUntil } from "@/lib/plan-purchase";
+import { db } from "@/lib/db";
+import { secondaryProviders } from "@/lib/payments/availability";
 
 /** Prix EUR (secondaire) d'un plan, formaté « 9,90 € ». */
 function eurLabel(id: string): string {
@@ -27,6 +29,13 @@ export default async function PricingPage({
   const premiumUntil = userId
     ? ((await premiumActiveUntil(userId).catch(() => null))?.getTime() ?? null)
     : null;
+  // Numéro du compte, pour préremplir le paiement Mobile Money.
+  const defaultPhone = userId
+    ? ((await db.user
+        .findUnique({ where: { id: userId }, select: { phone: true } })
+        .catch(() => null))?.phone ?? "")
+    : "";
+  const providers = secondaryProviders();
   return (
     <section>
       {welcome ? (
@@ -84,7 +93,13 @@ export default async function PricingPage({
             </ul>
             <div className="mt-5">
               {plan.id === "STUDENT" || plan.id === "PREMIUM" ? (
-                <PlanCheckout plan={plan.id as PayablePlan} premiumUntil={premiumUntil} />
+                <PlanCheckout
+                  plan={plan.id as PayablePlan}
+                  premiumUntil={premiumUntil}
+                  defaultPhone={defaultPhone}
+                  showStripe={providers.stripe}
+                  showFlutterwave={providers.flutterwave}
+                />
               ) : (
                 <CenterPurchase />
               )}
@@ -114,10 +129,11 @@ export default async function PricingPage({
       </Card>
 
       <p className="mt-6 text-[12px] text-muted">
-        Bezahlung per Karte (weltweit, via Stripe), per Orange Money in
-        Kamerun (in FCFA, via CamerPay), per Mobile Money im übrigen Afrika
-        (via Flutterwave) oder per WhatsApp. Der Zugang wird nach
-        erfolgreicher Zahlung für 30 Tage freigeschaltet.
+        Bezahlung per Orange Money in Kamerun (in FCFA, via CamerPay)
+        {providers.stripe ? ", per Karte (weltweit, via Stripe)" : ""}
+        {providers.flutterwave ? ", per Mobile Money im übrigen Afrika (via Flutterwave)" : ""}{" "}
+        oder per WhatsApp. Der Zugang wird nach erfolgreicher Zahlung für 30
+        Tage freigeschaltet.
       </p>
     </section>
   );

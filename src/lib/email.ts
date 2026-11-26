@@ -58,3 +58,40 @@ export async function sendVerificationEmail(
     text: `Bestätigen Sie Ihre E-Mail-Adresse: ${verifyUrl}`,
   });
 }
+
+export interface PaymentReceipt {
+  reference: string;
+  plan: string;
+  amount: string;
+  /** Date de fin d'accès déjà formatée, ou null (centre, sans échéance). */
+  accessUntil: string | null;
+  /** Crédits ajoutés, ou null s'ils sont gérés ailleurs (centre). */
+  credits: number | null;
+}
+
+/** Reçu de paiement, en français (langue des paiements). */
+export async function sendPaymentReceiptEmail(
+  to: string,
+  receipt: PaymentReceipt,
+): Promise<void> {
+  const lines = [
+    `Offre : ${receipt.plan}`,
+    `Montant payé : ${receipt.amount}`,
+    receipt.accessUntil ? `Accès valable jusqu'au : ${receipt.accessUntil}` : null,
+    receipt.credits ? `Crédits ajoutés : ${receipt.credits} (1 crédit = 1 examen complet)` : null,
+    `Référence : ${receipt.reference}`,
+  ].filter((line): line is string => line !== null);
+
+  await send({
+    to,
+    subject: "Votre paiement est confirmé – TELC Simulator Pro",
+    html: `
+  <div style="font-family:system-ui,-apple-system,Segoe UI,sans-serif;max-width:520px;margin:0 auto;color:#111">
+    <h2 style="font-size:18px">Paiement confirmé</h2>
+    <p style="font-size:14px;line-height:1.5;color:#333">Merci. Votre accès est actif.</p>
+    <p style="font-size:14px;line-height:1.7">${lines.join("<br>")}</p>
+    <p style="font-size:12px;color:#777">Conservez la référence en cas de question.</p>
+  </div>`,
+    text: ["Paiement confirmé. Merci, votre accès est actif.", "", ...lines].join("\n"),
+  });
+}

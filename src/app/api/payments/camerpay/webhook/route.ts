@@ -1,7 +1,13 @@
 import { NextResponse } from "next/server";
 import { createHmac } from "node:crypto";
 import { db } from "@/lib/db";
-import { activatePlanByRef } from "@/lib/billing";
+import {
+  activateVerifiedCamerPayPayment,
+  camerPayLinks,
+  camerPayPaidChecks,
+  isCamerPayDead,
+  markCamerPayPaymentFailed,
+} from "@/lib/payments/camerpay-settlement";
 import {
   getCamerPayTransaction,
   isCamerPayPaid,
@@ -22,10 +28,11 @@ import {
  *     seul l'état renvoyé par CamerPay, recroisé avec notre montant et notre
  *     devise, autorise l'activation.
  *
- * L'activation elle-même est déléguée à activatePlanByRef() : son idempotence
- * est structurelle (UPDATE conditionnel sous verrou PostgreSQL), donc deux
- * livraisons — même simultanées — ne créditent qu'une fois. Rien n'est
- * dupliqué ici.
+ * Les contrôles de cohérence et l'activation vivent dans
+ * lib/payments/camerpay-settlement.ts, partagé avec la réconciliation serveur.
+ * L'activation y est déléguée à activatePlanByRef() : son idempotence est
+ * structurelle (UPDATE conditionnel sous verrou PostgreSQL), donc deux
+ * livraisons — même simultanées — ne créditent qu'une fois.
  */
 
 /** Header de signature. NON CONFIRMÉ par la documentation (403) — identifié à l'audit. */
@@ -282,6 +289,18 @@ export async function POST(request: Request) {
         callback.invoiceId,
       );
     }
+    // Échec ou annulation : PENDING → FAILED, mais seulement si CamerPay le
+    // confirme à la relecture. Indécidable : 503 pour obtenir un rejeu.
+    if (isCamerPayDead(status) && payment.status === "PENDING") {
+      const dead = await getCamerPayTransaction(callback.uuid);
+      if (!dead) {
+        return NextResponse.json({ error: "Vorübergehend nicht verfügbar." }, { status: 503 });
+      }
+      const links = camerPayLinks(payment, callback.uuid, dead);
+      if (links.uuidLink && links.invoiceLink && isCamerPayDead(dead.status)) {
+        await markCamerPayPaymentFailed(payment.providerRef);
+      }
+    }
     return NextResponse.json({ received: true, activated: false });
   }
 
@@ -308,50 +327,20 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Vorübergehend nicht verfügbar." }, { status: 503 });
   }
 
-  // ── Liaison transaction ↔ facture ─────────────────────────────────────
-  // Elle ne repose PAS sur un champ unique, car /status n'expose pas toujours
-  // l'identifiant de facture (absent de la forme plate). Trois liens
-  // indépendants la constituent, et le premier est le plus fort :
-  //
-  //   1. la signature HMAC couvre `uuid|invoice_id|status|amount` ENSEMBLE.
-  //      Une signature valide est donc l'attestation, par CamerPay lui-même,
-  //      que cet uuid correspond à NOTRE facture, pour ce montant ;
-  //   2. `providerTxId` a été mémorisé à l'initiation depuis la réponse de
-  //      CamerPay à /initiate pour cette facture précise : il doit valoir le
-  //      même uuid (une divergence a déjà renvoyé 409 plus haut) ;
-  //   3. /status est interrogé PAR cet uuid et doit le confirmer.
-  //
-  // S'y ajoute, quand le champ est présent, la comparaison directe du
-  // `merchant_invoice_id`. L'exiger inconditionnellement reviendrait à
-  // rejeter toute réponse de forme plate — c'était le défaut qui empêchait
-  // l'activation malgré un paiement valide.
-  const uuidLink =
-    transaction.uuid === callback.uuid &&
-    (payment.providerTxId === null || payment.providerTxId === transaction.uuid);
-  const invoiceLink =
-    transaction.invoiceId === null ||
-    transaction.invoiceId === payment.providerRef;
+  // ── Cohérence transaction ↔ facture (lib/payments/camerpay-settlement.ts)
+  // La signature HMAC couvre `uuid|invoice_id|status|amount` ENSEMBLE ; le
+  // module partagé y ajoute les liens avec notre base et la relecture.
+  const checks = camerPayPaidChecks(payment, callback.uuid, transaction);
 
-  // Le montant attendu vient de NOTRE base (prix serveur), la devise aussi.
-  // Un montant supérieur est toléré (le client a payé plus que dû) ; un
-  // montant inférieur est un refus net.
-  const coherent =
-    uuidLink &&
-    invoiceLink &&
-    isCamerPayPaid(transaction.status) &&
-    transaction.currency === payment.currency &&
-    transaction.amount !== null &&
-    transaction.amount >= payment.amount;
-
-  if (!coherent) {
+  if (!checks.coherent) {
     trace("6-coherence", {
-      uuidOk: uuidLink,
+      uuidOk: checks.uuidLink,
       // `null` = /status n'expose pas l'identifiant de facture (forme plate) :
       // le contrôle est alors porté par uuidLink et la signature HMAC.
-      invoiceOk: transaction.invoiceId === null ? null : invoiceLink,
-      statutPaye: isCamerPayPaid(transaction.status),
-      deviseOk: transaction.currency === payment.currency,
-      montantOk: transaction.amount !== null && transaction.amount >= payment.amount,
+      invoiceOk: transaction.invoiceId === null ? null : checks.invoiceLink,
+      statutPaye: checks.paid,
+      deviseOk: checks.currencyOk,
+      montantOk: checks.amountOk,
     });
     console.error(
       "[camerpay/webhook] vérification serveur en échec",
@@ -360,22 +349,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ received: true, activated: false });
   }
 
-  // Mémorise le transaction_uuid s'il manquait, sans jamais écraser une
-  // valeur existante : l'UPDATE est conditionné à providerTxId NULL.
-  if (!payment.providerTxId) {
-    await db.payment
-      .updateMany({
-        where: { providerRef: payment.providerRef, providerTxId: null },
-        data: { providerTxId: callback.uuid },
-      })
-      .catch((cause: unknown) => {
-        console.error("[camerpay/webhook] providerTxId non enregistré", cause);
-      });
-  }
-
   // Activation — idempotente par construction (cf. lib/billing.ts). Un
-  // paiement déjà SUCCESS est un no-op, une facture inconnue renvoie false.
-  await activatePlanByRef(payment.providerRef);
+  // paiement déjà SUCCESS est un no-op.
+  await activateVerifiedCamerPayPayment(payment, callback.uuid);
 
   trace("7-final", {
     invoice_id: payment.providerRef,
