@@ -166,7 +166,7 @@ Après avoir ajouté ces variables : **Redeploy** le projet de staging.
 ```bash
 DATABASE_URL='<session pooler staging>' npx prisma migrate deploy
 ```
-Sept migrations s'appliquent (`0_init` … `20261014090000_deferred_seat_credits`).
+Huit migrations s'appliquent (`0_init` … `20261127090000_admin_access_adjustments`).
 
 **Option réaliste (recommandée) : tester la migration sur une COPIE de la production.**
 C'est ce qui prouve que vos données réelles sont reprises sans perte de droits.

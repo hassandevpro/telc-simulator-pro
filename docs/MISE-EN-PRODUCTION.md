@@ -76,7 +76,7 @@ Remove-Item Env:DATABASE_URL
 Attendu à la dernière commande : « No difference detected » (code 0). Toute
 différence, ou un `migrate status` qui signale un historique incohérent :
 **s'arrêter** et analyser. Vérifié le 27/11/2026 sur une base locale vide : les
-7 migrations produisent exactement `schema.prisma`. L'état de la base de
+8 migrations produisent exactement `schema.prisma`. L'état de la base de
 production reste à vérifier avec les commandes ci-dessus.
 
 **Jamais en production** : `prisma migrate dev`, `prisma migrate reset`,

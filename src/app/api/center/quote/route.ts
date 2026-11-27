@@ -3,6 +3,8 @@ import { z } from "zod";
 import { CENTER_SEAT_PRICE } from "@/config/pricing";
 import { auth } from "@/lib/auth";
 import { prepareCenterPurchase, quoteErrorResponse } from "@/lib/center-purchase";
+import { db } from "@/lib/db";
+import { secondaryProviders } from "@/lib/payments/availability";
 import { quoteCenterPurchase } from "@/lib/center-pricing";
 
 const querySchema = z.object({
@@ -40,23 +42,32 @@ export async function GET(request: Request) {
         });
 
   const [eur, xaf] = await Promise.all([quoteFor("EUR"), quoteFor("XAF")]);
+  // Pour l'écran : moyens secondaires configurés, et numéro du compte
+  // connecté (préremplit Orange Money).
+  const account = userId
+    ? await db.user.findUnique({ where: { id: userId }, select: { phone: true } })
+    : null;
+  const checkout = { providers: secondaryProviders(), payerPhone: account?.phone ?? "" };
   if (!eur.ok || !xaf.ok) {
     const needs = !eur.ok ? eur : (xaf as Extract<typeof xaf, { ok: false }>);
     if (needs.code === "CENTER_OPEN_ENDED") {
       // Droits historiques sans échéance : rien à acheter en ligne.
       return NextResponse.json({
+        ...checkout,
         needsMode: false,
         blocked: true,
         message: quoteErrorResponse(needs).body.error,
       });
     }
     return NextResponse.json({
+      ...checkout,
       needsMode: true,
       activeEnd: needs.activeEnd.getTime(),
       lastEnd: needs.lastEnd.getTime(),
     });
   }
   return NextResponse.json({
+    ...checkout,
     needsMode: false,
     mode: xaf.quote.mode,
     seats,

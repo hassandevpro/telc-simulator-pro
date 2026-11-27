@@ -364,3 +364,32 @@ model CreditAdjustment {
 
   @@index([accountId])
 }
+
+/**
+ * Journal des ajustements MANUELS d'accès décidés par un administrateur à
+ * partir d'un paiement confirmé (prolongation, retrait après remboursement).
+ * Sans clé étrangère : la trace survit à la suppression d'un compte.
+ */
+model AccessAdjustment {
+  id                String    @id @default(cuid())
+  // Identifiant émis par l'écran : un double envoi n'applique qu'une fois.
+  requestId         String    @unique
+  paymentRef        String
+  // Compte modifié (le payeur ; propriétaire du centre pour des sièges).
+  userId            String
+  adminId           String
+  // "EXTEND" ou "REVOKE".
+  direction         String
+  // Jours et crédits réellement appliqués (jamais négatifs).
+  days              Int
+  credits           Int
+  reason            String
+  planBefore        String
+  planExpiresBefore DateTime?
+  planAfter         String
+  planExpiresAfter  DateTime?
+  createdAt         DateTime  @default(now())
+
+  @@index([paymentRef])
+  @@index([userId])
+}

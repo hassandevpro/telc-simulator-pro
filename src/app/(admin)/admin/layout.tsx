@@ -27,14 +27,14 @@ export default async function AdminLayout({
   return (
     <div className="min-h-screen">
       <header className="border-b border-border">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
           <Link
             href="/admin"
             className="text-[13px] font-semibold tracking-wide"
           >
             TELC SIMULATOR PRO — ADMINISTRATION
           </Link>
-          <nav className="flex items-center gap-4 text-[13px] text-muted">
+          <nav className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px] text-muted">
             <Link href="/admin/exams" className="hover:text-foreground">
               Examens
             </Link>
@@ -46,6 +46,9 @@ export default async function AdminLayout({
             </Link>
             <Link href="/admin/users" className="hover:text-foreground">
               Utilisateurs
+            </Link>
+            <Link href="/admin/payments" className="hover:text-foreground">
+              Paiements
             </Link>
             <Link href="/admin/sessions" className="hover:text-foreground">
               Sitzungen

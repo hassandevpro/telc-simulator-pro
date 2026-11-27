@@ -26,7 +26,7 @@ production après validation. Rien n'est déployé en production sans accord exp
 2. 🔧 **Sauvegarde de la base** avant toute migration (point-in-time recovery
    Supabase ou `pg_dump`).
 3. 🔧 **Migrations** : `npx prisma migrate deploy` (*session pooler*, port 5432).
-   Trois migrations **additives**, dans l'ordre :
+   Migrations **additives**, dans l'ordre :
 
    | Migration | Ajoute | Retour arrière |
    | --- | --- | --- |
@@ -34,6 +34,7 @@ production après validation. Rien n'est déployé en production sans accord exp
    | `20261012090000_private_audio` | `ExamPart.audioPath`, `ExamSession.audioIssued` | `down.sql` ✅ testé |
    | `20261013090000_commercial_rules` | `Payment.centerMode/periodDays`, `ExamSession.creditAccountId`, table `CreditAdjustment` | `down.sql` ✅ testé |
    | `20261014090000_deferred_seat_credits` | `CenterSeatGrant.credits/creditedAt` (crédits versés au début de la période) | `down.sql` ✅ testé (verse d'abord les crédits en attente) |
+   | `20261127090000_admin_access_adjustments` | table `AccessAdjustment` (journal des ajustements manuels d'accès) | `down.sql` (supprime le journal) |
 
    *Note (migration 1)* : elle ne supprime ni ne modifie rien ; ses colonnes
    peuvent rester sans effet si l'on revient à l'ancien code. Seule la reprise

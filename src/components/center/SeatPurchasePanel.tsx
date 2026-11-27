@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui";
+import { localCameroonDigits } from "@/lib/payments/cameroon-operator";
 
 /**
  * Achat de sièges de centre : nombre de places, choix « renouveler » /
@@ -29,6 +30,8 @@ interface Quote {
   creditsDeferred?: boolean;
   blocked?: boolean;
   message?: string;
+  providers?: { stripe: boolean; flutterwave: boolean };
+  payerPhone?: string;
 }
 
 /** Échéances « sans échéance » (droits historiques, 2099) : affichées telles quelles. */
@@ -46,6 +49,8 @@ export function SeatPurchasePanel({ initialSeats = 10 }: { initialSeats?: number
   });
   const [busy, setBusy] = useState<Provider | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Saisie du numéro ; null tant que le champ n'a pas été modifié.
+  const [typedPhone, setTypedPhone] = useState<string | null>(null);
 
   const key = `${seats}|${mode ?? ""}`;
 
@@ -74,7 +79,15 @@ export function SeatPurchasePanel({ initialSeats = 10 }: { initialSeats?: number
   const canPay =
     Boolean(quote) && !quote?.needsMode && !quote?.blocked && busy === null && !waiting;
 
+  const phone = typedPhone ?? loaded.quote?.payerPhone ?? "";
+  // Conservés pendant le recalcul du prix pour que les boutons ne clignotent pas.
+  const providers = loaded.quote?.providers;
+
   const buy = async (provider: Provider) => {
+    if (provider === "camerpay" && !localCameroonDigits(phone)) {
+      setError("Saisissez les 9 chiffres de votre numéro Orange Money (6XXXXXXXX).");
+      return;
+    }
     setBusy(provider);
     setError(null);
     try {
@@ -85,7 +98,7 @@ export function SeatPurchasePanel({ initialSeats = 10 }: { initialSeats?: number
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(
             provider === "camerpay"
-              ? { plan: "CENTER", seats, ...(mode ? { mode } : {}) }
+              ? { plan: "CENTER", seats, phone: phone.trim(), ...(mode ? { mode } : {}) }
               : { provider, seats, ...(mode ? { mode } : {}) },
           ),
         },
@@ -189,15 +202,31 @@ export function SeatPurchasePanel({ initialSeats = 10 }: { initialSeats?: number
       ) : null}
       {waiting && !mustChoose ? <p className="text-[12px] text-muted">Preis wird berechnet…</p> : null}
 
-      <Button variant="primary" className="w-full" disabled={!canPay} onClick={() => void buy("stripe")}>
-        {busy === "stripe" ? "Weiterleitung…" : "Mit Karte zahlen"}
-      </Button>
-      <Button variant="secondary" className="w-full" disabled={!canPay} onClick={() => void buy("camerpay")}>
+      <label lang="fr" className="block text-[12px] text-muted">
+        Numéro Orange Money
+        <input
+          type="tel"
+          inputMode="tel"
+          autoComplete="tel-national"
+          value={phone}
+          onChange={(event) => setTypedPhone(event.target.value)}
+          placeholder="6XXXXXXXX"
+          className="mt-1 w-full rounded-sm border border-border bg-background px-2 py-2 text-[16px] text-foreground"
+        />
+      </label>
+      <Button variant="primary" className="w-full" disabled={!canPay} onClick={() => void buy("camerpay")}>
         {busy === "camerpay" ? "Weiterleitung…" : "Orange Money (Kamerun)"}
       </Button>
-      <Button variant="secondary" className="w-full" disabled={!canPay} onClick={() => void buy("flutterwave")}>
-        {busy === "flutterwave" ? "Weiterleitung…" : "Mobile Money / Afrika"}
-      </Button>
+      {providers?.stripe ? (
+        <Button variant="secondary" className="w-full" disabled={!canPay} onClick={() => void buy("stripe")}>
+          {busy === "stripe" ? "Weiterleitung…" : "Mit Karte zahlen"}
+        </Button>
+      ) : null}
+      {providers?.flutterwave ? (
+        <Button variant="secondary" className="w-full" disabled={!canPay} onClick={() => void buy("flutterwave")}>
+          {busy === "flutterwave" ? "Weiterleitung…" : "Mobile Money / Afrika"}
+        </Button>
+      ) : null}
       <p lang="fr" className="text-[12px] text-muted">
         En payant, vous acceptez les{" "}
         <Link href="/cgv" className="underline underline-offset-2">conditions de vente</Link>{" "}

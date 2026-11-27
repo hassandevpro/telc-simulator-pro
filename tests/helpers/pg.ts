@@ -38,7 +38,7 @@ type Db = typeof import("@/lib/db").db;
 export async function resetDatabase(db: Db): Promise<void> {
   await db.$executeRawUnsafe(
     'TRUNCATE "Answer", "Result", "ExamSession", "Question", "ExamPart", "Exam", ' +
-      '"Payment", "CenterSeatGrant", "Center", "VerificationToken", "LessonProgress", "User" CASCADE',
+      '"Payment", "AccessAdjustment", "CenterSeatGrant", "Center", "VerificationToken", "LessonProgress", "User" CASCADE',
   );
 }
 
