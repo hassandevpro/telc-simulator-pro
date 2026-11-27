@@ -4,8 +4,11 @@ import assert from "node:assert/strict";
 import { LEGAL_PAGES } from "@/config/legal";
 import { PLAN_DEFINITIONS } from "@/config/plans";
 import { DEFAULT_LOCALE, parseLocale, requestLocale } from "@/i18n/config";
+import { account } from "@/i18n/messages/account";
 import { auth } from "@/i18n/messages/auth";
+import { center } from "@/i18n/messages/center";
 import { common } from "@/i18n/messages/common";
+import { email } from "@/i18n/messages/email";
 import { landing } from "@/i18n/messages/landing";
 import { pricing } from "@/i18n/messages/pricing";
 
@@ -37,7 +40,7 @@ function shape(value: unknown, path: string): string[] {
 }
 
 test("les deux langues ont exactement les mêmes textes", () => {
-  for (const [name, dictionary] of Object.entries({ auth, common, landing, pricing })) {
+  for (const [name, dictionary] of Object.entries({ account, auth, center, common, email, landing, pricing })) {
     assert.deepEqual(shape(dictionary.de, name), shape(dictionary.fr, name), name);
   }
 });
@@ -60,4 +63,14 @@ test("une API répond en français par défaut, en allemand si le visiteur l'a c
     assert.equal(response.status, 400);
     assert.equal((await response.json()).error, auth[locale].api.resetInvalidInput);
   }
+});
+
+test("les scénarios traduits suivent l'ordre du calcul", async () => {
+  const { projectPassProbability } = await import("@/lib/scoring/pass-probability");
+  const score = {
+    objectivePoints: 100, writtenMaxPoints: 225, passThresholdRatio: 0.6,
+    writing: { maxPoints: 45 },
+  } as Parameters<typeof projectPassProbability>[0];
+  const labels = projectPassProbability(score).scenarios.map((scenario) => scenario.label);
+  assert.deepEqual(account.de.results.scenarios, labels);
 });

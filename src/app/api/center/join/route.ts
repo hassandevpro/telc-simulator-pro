@@ -1,3 +1,5 @@
+import { requestLocale } from "@/i18n/config";
+import { center as messages } from "@/i18n/messages/center";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
@@ -12,14 +14,15 @@ const schema = z.object({ code: z.string().min(4) });
  * propriétaire.
  */
 export async function POST(request: Request) {
+  const t = messages[requestLocale(request)].api;
   const session = await auth();
   const userId = session?.user?.id;
   if (!userId) {
-    return NextResponse.json({ error: "Nicht angemeldet." }, { status: 401 });
+    return NextResponse.json({ error: t.notSignedIn }, { status: 401 });
   }
   const parsed = schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
-    return NextResponse.json({ error: "Ungültiger Code." }, { status: 400 });
+    return NextResponse.json({ error: t.invalidCode }, { status: 400 });
   }
 
   const center = await db.center.findUnique({
@@ -28,13 +31,13 @@ export async function POST(request: Request) {
   });
   if (!center) {
     return NextResponse.json(
-      { error: "Ungültiger Einladungscode." },
+      { error: t.unknownCode },
       { status: 404 },
     );
   }
   if (center.ownerId === userId) {
     return NextResponse.json(
-      { error: "Als Zentrumsleitung können Sie nicht beitreten." },
+      { error: t.ownerCannotJoin },
       { status: 400 },
     );
   }
@@ -69,7 +72,7 @@ export async function POST(request: Request) {
   }
   if (outcome === "FULL") {
     return NextResponse.json(
-      { error: "Das Zentrum hat keine freien Plätze mehr." },
+      { error: t.full },
       { status: 409 },
     );
   }

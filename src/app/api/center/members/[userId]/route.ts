@@ -1,15 +1,18 @@
+import { requestLocale } from "@/i18n/config";
+import { center as messages } from "@/i18n/messages/center";
 import { NextResponse } from "next/server";
 import { requireCenterAdmin } from "@/lib/admin-guard";
 import { db } from "@/lib/db";
 
 /** Retire un étudiant du centre (il perd l'accès via le centre). */
 export async function DELETE(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ userId: string }> },
 ) {
+  const t = messages[requestLocale(request)].api;
   const session = await requireCenterAdmin();
   if (!session?.user?.id) {
-    return NextResponse.json({ error: "Zugriff verweigert." }, { status: 403 });
+    return NextResponse.json({ error: t.forbidden }, { status: 403 });
   }
   const { userId } = await params;
 
@@ -18,7 +21,7 @@ export async function DELETE(
     select: { id: true },
   });
   if (!center) {
-    return NextResponse.json({ error: "Kein Zentrum." }, { status: 404 });
+    return NextResponse.json({ error: t.noCenter }, { status: 404 });
   }
 
   // On ne détache QUE des membres de SON centre.
@@ -27,7 +30,7 @@ export async function DELETE(
     data: { centerId: null, centerJoinedAt: null },
   });
   if (result.count === 0) {
-    return NextResponse.json({ error: "Kein Mitglied." }, { status: 404 });
+    return NextResponse.json({ error: t.notMember }, { status: 404 });
   }
   return NextResponse.json({ ok: true });
 }

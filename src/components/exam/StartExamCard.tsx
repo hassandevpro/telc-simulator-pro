@@ -7,6 +7,8 @@ import { getStructureForLevel } from "@/config/exam-structure";
 import { sessionRepository } from "@/lib/repository";
 import { createInitialSessionState } from "@/lib/session-factory";
 import type { Level } from "@/types/exam";
+import { useLocale } from "@/i18n/LocaleProvider";
+import { account } from "@/i18n/messages/account";
 
 export interface StartExamCardProps {
   examId: string;
@@ -40,6 +42,8 @@ export function StartExamCard({
   done = false,
   blocked = false,
 }: StartExamCardProps) {
+  const t = account[useLocale()].startExam;
+  const minutes = getStructureForLevel(level as Level).schriftlichePruefung.durationMinutes;
   const router = useRouter();
   const [starting, setStarting] = useState(false);
 
@@ -73,25 +77,24 @@ export function StartExamCard({
           {examTitle}
           {done ? (
             <span className="ml-2 rounded-sm bg-surface px-1.5 py-0.5 align-middle text-[11px] font-normal text-muted">
-              ✓ bereits absolviert
+              {t.done}
             </span>
           ) : null}
         </p>
         <p className="mt-0.5 text-[12px] text-muted">
-          {level} · Schriftliche Prüfung · 140 Minuten · Audiotest vor Beginn
-          {done ? " · Wiederholung ohne Credit" : " · 1 Credit"}
+          {t.details(level, minutes)} · {done ? t.free : t.oneCredit}
         </p>
       </div>
       {blocked ? (
         <span className="text-[12px] text-muted">
-          Keine Credits —{" "}
+          {t.noCredits}{" "}
           <a href="/pricing" className="text-accent underline underline-offset-2">
-            Plan verlängern
+            {t.renew}
           </a>
         </span>
       ) : (
         <Button variant="primary" onClick={() => void start()} disabled={starting}>
-          {starting ? "Wird gestartet…" : "Neue Prüfung starten"}
+          {starting ? t.starting : t.start}
         </Button>
       )}
     </Card>

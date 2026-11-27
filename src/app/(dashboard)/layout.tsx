@@ -7,6 +7,9 @@ import { getCurrentUserPlan } from "@/lib/billing";
 import { AccountMenu } from "@/components/account";
 import { CookieNotice } from "@/components/legal/CookieNotice";
 import { LegalLinks } from "@/components/legal/LegalLinks";
+import { LanguageSwitcher } from "@/i18n/LanguageSwitcher";
+import { account } from "@/i18n/messages/account";
+import { getLocale } from "@/i18n/server";
 
 /**
  * Layout de l'espace candidat connecté (dashboard, résultats).
@@ -16,6 +19,7 @@ import { LegalLinks } from "@/components/legal/LegalLinks";
 export default async function DashboardLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
+  const t = account[await getLocale()].nav;
   const session = await auth();
   const role = session?.user?.role;
   const userId = session?.user?.id;
@@ -45,20 +49,21 @@ export default async function DashboardLayout({
   return (
     <div className="min-h-screen">
       <header className="border-b border-border">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-2.5">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2.5">
           <Link
             href="/dashboard"
             className="text-[13px] font-semibold tracking-wide"
           >
             TELC SIMULATOR PRO
           </Link>
-          <nav className="flex items-center gap-4 text-[13px] text-muted">
+          <nav className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px] text-muted">
             <Link href="/dashboard" className="hover:text-foreground">
-              Übersicht
+              {t.overview}
             </Link>
             <Link href="/results" className="hover:text-foreground">
-              Ergebnisse
+              {t.results}
             </Link>
+            <LanguageSwitcher />
             <AccountMenu
               name={session?.user?.name ?? ""}
               email={session?.user?.email ?? ""}

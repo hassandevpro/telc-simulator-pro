@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import { LocaleProvider } from "@/i18n/LocaleProvider";
 import { getLocale } from "@/i18n/server";
+import { common } from "@/i18n/messages/common";
 import "./globals.css";
 
-export const metadata: Metadata = {
-  title: "TELC Simulator Pro",
-  description:
-    "Simulateur professionnel de l'examen telc B1/B2 — environnement d'examen officiel.",
-};
+/** Titre et description dans la langue du visiteur (français par défaut). */
+export async function generateMetadata(): Promise<Metadata> {
+  const t = common[await getLocale()].meta;
+  return { title: "TELC Simulator Pro", description: t.description };
+}
 
 /**
  * Layout racine.

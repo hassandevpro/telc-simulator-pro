@@ -1,4 +1,6 @@
 import "server-only";
+import { DEFAULT_LOCALE, type Locale } from "@/i18n/config";
+import { email as messages } from "@/i18n/messages/email";
 
 /**
  * Envoi d'e-mails transactionnels via Resend.
@@ -35,30 +37,38 @@ async function send(options: {
   if (error) throw new Error(error.message);
 }
 
-const wrap = (title: string, body: string, cta: { href: string; label: string }) => `
+const wrap = (
+  title: string,
+  body: string,
+  cta: { href: string; label: string },
+  fallback: string,
+) => `
   <div style="font-family:system-ui,-apple-system,Segoe UI,sans-serif;max-width:520px;margin:0 auto;color:#111">
     <h2 style="font-size:18px">${title}</h2>
     <p style="font-size:14px;line-height:1.5;color:#333">${body}</p>
     <p style="margin:24px 0">
       <a href="${cta.href}" style="background:#111;color:#fff;text-decoration:none;padding:10px 18px;border-radius:6px;font-size:14px;display:inline-block">${cta.label}</a>
     </p>
-    <p style="font-size:12px;color:#777">Falls der Button nicht funktioniert, kopieren Sie diesen Link:<br>${cta.href}</p>
+    <p style="font-size:12px;color:#777">${fallback}<br>${cta.href}</p>
   </div>`;
 
 /** E-mail de confirmation d'adresse à l'inscription. */
 export async function sendVerificationEmail(
   to: string,
   verifyUrl: string,
+  locale: Locale = DEFAULT_LOCALE,
 ): Promise<void> {
+  const t = messages[locale];
   await send({
     to,
-    subject: "Bestätigen Sie Ihre E-Mail-Adresse – TELC Simulator Pro",
+    subject: t.verify.subject,
     html: wrap(
-      "Willkommen bei TELC Simulator Pro",
-      "Bitte bestätigen Sie Ihre E-Mail-Adresse, um Ihr Konto zu aktivieren. Der Link ist 24 Stunden gültig.",
-      { href: verifyUrl, label: "E-Mail bestätigen" },
+      t.verify.title,
+      t.verify.body,
+      { href: verifyUrl, label: t.verify.button },
+      t.fallback,
     ),
-    text: `Bestätigen Sie Ihre E-Mail-Adresse: ${verifyUrl}`,
+    text: `${t.verify.text} ${verifyUrl}`,
   });
 }
 
@@ -99,24 +109,22 @@ export async function sendPaymentReceiptEmail(
   });
 }
 
-/** Lien de réinitialisation du mot de passe, en français. */
-export async function sendPasswordResetEmail(to: string, resetUrl: string): Promise<void> {
-  const intro =
-    "Vous avez demandé à changer votre mot de passe. Ce lien est valable 30 minutes et ne fonctionne qu'une fois.";
-  const ignore =
-    "Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail : votre mot de passe ne change pas.";
+/** Lien de réinitialisation du mot de passe. */
+export async function sendPasswordResetEmail(
+  to: string,
+  resetUrl: string,
+  locale: Locale = DEFAULT_LOCALE,
+): Promise<void> {
+  const t = messages[locale];
   await send({
     to,
-    subject: "Réinitialiser votre mot de passe – TELC Simulator Pro",
-    html: `
-  <div style="font-family:system-ui,-apple-system,Segoe UI,sans-serif;max-width:520px;margin:0 auto;color:#111">
-    <h2 style="font-size:18px">Nouveau mot de passe</h2>
-    <p style="font-size:14px;line-height:1.5;color:#333">${intro}</p>
-    <p style="margin:24px 0">
-      <a href="${resetUrl}" style="background:#111;color:#fff;text-decoration:none;padding:10px 18px;border-radius:6px;font-size:14px;display:inline-block">Choisir un nouveau mot de passe</a>
-    </p>
-    <p style="font-size:12px;color:#777">${ignore}<br>Si le bouton ne fonctionne pas, copiez ce lien :<br>${resetUrl}</p>
-  </div>`,
-    text: `${intro}\n\n${resetUrl}\n\n${ignore}`,
+    subject: t.reset.subject,
+    html: wrap(
+      t.reset.title,
+      t.reset.intro,
+      { href: resetUrl, label: t.reset.button },
+      `${t.reset.ignore}<br>${t.fallback}`,
+    ),
+    text: `${t.reset.intro}\n\n${resetUrl}\n\n${t.reset.ignore}`,
   });
 }

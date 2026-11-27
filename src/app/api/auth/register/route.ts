@@ -96,7 +96,7 @@ export async function POST(request: Request) {
     try {
       const token = await createVerificationToken(email);
       const verifyUrl = `${new URL(request.url).origin}/api/auth/verify?token=${token}`;
-      await sendVerificationEmail(email, verifyUrl);
+      await sendVerificationEmail(email, verifyUrl, requestLocale(request));
     } catch (cause) {
       console.error("[register] envoi vérification échoué", cause);
     }

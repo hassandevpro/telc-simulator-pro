@@ -1,3 +1,5 @@
+import { requestLocale } from "@/i18n/config";
+import { center as messages } from "@/i18n/messages/center";
 import { NextResponse } from "next/server";
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
@@ -11,10 +13,11 @@ function newInviteCode(): string {
 }
 
 /** Détail du centre géré par le CENTER_ADMIN connecté + ses membres. */
-export async function GET() {
+export async function GET(request: Request) {
+  const t = messages[requestLocale(request)].api;
   const session = await requireCenterAdmin();
   if (!session?.user?.id) {
-    return NextResponse.json({ error: "Zugriff verweigert." }, { status: 403 });
+    return NextResponse.json({ error: t.forbidden }, { status: 403 });
   }
   const center = await db.center.findUnique({
     where: { ownerId: session.user.id },
@@ -54,13 +57,14 @@ const createSchema = z.object({ name: z.string().min(2).max(120) });
 
 /** Création du centre (une seule fois par CENTER_ADMIN). */
 export async function POST(request: Request) {
+  const t = messages[requestLocale(request)].api;
   const session = await requireCenterAdmin();
   if (!session?.user?.id) {
-    return NextResponse.json({ error: "Zugriff verweigert." }, { status: 403 });
+    return NextResponse.json({ error: t.forbidden }, { status: 403 });
   }
   const parsed = createSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
-    return NextResponse.json({ error: "Name ungültig." }, { status: 400 });
+    return NextResponse.json({ error: t.invalidName }, { status: 400 });
   }
 
   const existing = await db.center.findUnique({
@@ -68,7 +72,7 @@ export async function POST(request: Request) {
   });
   if (existing) {
     return NextResponse.json(
-      { error: "Zentrum existiert bereits." },
+      { error: t.exists },
       { status: 409 },
     );
   }

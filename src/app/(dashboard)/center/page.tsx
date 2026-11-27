@@ -1,6 +1,8 @@
 import { redirect } from "next/navigation";
 import { requireCenterAdmin } from "@/lib/admin-guard";
 import { CenterManager } from "@/components/center/CenterManager";
+import { center as messages } from "@/i18n/messages/center";
+import { getLocale } from "@/i18n/server";
 
 /** Espace de gestion d'un centre — CENTER_ADMIN ou propriétaire d'un centre. */
 export default async function CenterPage({
@@ -13,12 +15,13 @@ export default async function CenterPage({
     redirect("/dashboard");
   }
   const { payment } = await searchParams;
+  const t = messages[await getLocale()];
 
   return (
     <section>
-      <h1 className="text-xl font-semibold">Mein Zentrum</h1>
+      <h1 className="text-xl font-semibold">{t.title}</h1>
       <p className="mt-1 text-[13px] text-muted">
-        Verwalten Sie Ihre Studierenden und deren Zugang.
+        {t.intro}
       </p>
       <div className="mt-4">
         <CenterManager paymentSuccess={payment === "success"} />

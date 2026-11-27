@@ -6,7 +6,9 @@ import { listAvailableExams, resolveDbExamId } from "@/lib/exam-content";
 import { creditBalanceFor } from "@/lib/center-seats";
 import { db } from "@/lib/db";
 import { creditsForPlan } from "@/config/credits";
-import { formatDateFr } from "@/lib/payments/payment-state";
+import { formatDate } from "@/lib/payments/payment-state";
+import { account } from "@/i18n/messages/account";
+import { getLocale } from "@/i18n/server";
 
 /**
  * Dashboard candidat : examen disponible + sessions de l'appareil.
@@ -18,6 +20,8 @@ export default async function DashboardPage({
 }: {
   searchParams: Promise<{ payment?: string; ref?: string }>;
 }) {
+  const locale = await getLocale();
+  const t = account[locale].dashboard;
   const session = await auth();
   const plan = await getCurrentUserPlan();
   const ownerKey = session?.user?.id;
@@ -65,7 +69,7 @@ export default async function DashboardPage({
   return (
     <section>
       <h1 className="text-xl font-semibold">
-        Übersicht
+        {t.title}
         {session?.user?.name ? (
           <span className="ml-2 text-base font-normal text-muted">
             — {session.user.name}
@@ -74,32 +78,30 @@ export default async function DashboardPage({
       </h1>
 
       {confirmed ? (
-        <div lang="fr" className="mt-4 rounded-sm border border-accent bg-surface px-4 py-3">
-          <p className="text-[14px] font-semibold">Bienvenue, votre accès est actif 🎉</p>
+        <div className="mt-4 rounded-sm border border-accent bg-surface px-4 py-3">
+          <p className="text-[14px] font-semibold">{t.welcomeTitle}</p>
           <p className="mt-0.5 text-[13px] text-muted">
-            {creditsForPlan(confirmed.plan)} crédits ajoutés (1 crédit = 1 examen complet).
-            Solde : {credits}.
+            {t.welcomeCredits(creditsForPlan(confirmed.plan), credits)}
             {confirmed.user.planExpiresAt
-              ? ` Accès jusqu’au ${formatDateFr(confirmed.user.planExpiresAt)}.`
+              ? ` ${t.accessUntil(formatDate(confirmed.user.planExpiresAt, locale))}`
               : ""}
           </p>
         </div>
       ) : payment === "success" && !ref ? (
         <p className="mt-4 rounded-sm border border-border bg-surface px-3 py-2 text-[13px]">
-          Zahlung erhalten — Ihr Zugang ist aktiv. Die Freischaltung kann einen
-          Moment dauern; laden Sie die Seite bei Bedarf neu.
+          {t.paymentReceived}
         </p>
       ) : null}
 
       <div className="mt-6 flex items-center justify-between">
         <h2 className="text-[13px] font-semibold uppercase tracking-wide text-muted">
-          Verfügbare Prüfungen
+          {t.available}
         </h2>
         {!isSuperAdmin ? (
           <span className="text-[12px] text-muted">
-            Guthaben:{" "}
+            {t.balance}{" "}
             <span className={credits > 0 ? "font-medium" : "font-medium text-danger"}>
-              {credits} Credit{credits === 1 ? "" : "s"}
+              {account[locale].credits(credits)}
             </span>
           </span>
         ) : null}
@@ -122,25 +124,23 @@ export default async function DashboardPage({
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-sm border border-accent bg-surface px-4 py-3">
           <div>
             <p className="text-[14px] font-semibold">
-              Nur der Demo-Modelltest im Free-Plan
+              {t.freeTitle}
             </p>
             <p className="mt-0.5 text-[13px] text-muted">
-              Schalten Sie ab dem Plan Student alle Modelltests frei und üben
-              Sie unter echten Prüfungsbedingungen. 1 Credit = 1 komplette
-              Prüfung.
+              {t.freeText}
             </p>
           </div>
           <a
             href="/pricing"
             className="inline-flex items-center whitespace-nowrap rounded-sm bg-accent px-3 py-1.5 text-[13px] font-medium text-white"
           >
-            Jetzt freischalten
+            {t.unlock}
           </a>
         </div>
       ) : null}
 
       <h2 className="mt-8 text-[13px] font-semibold uppercase tracking-wide text-muted">
-        Ihre Sitzungen
+        {t.sessions}
       </h2>
       <div className="mt-2">
         <SessionList ownerKey={ownerKey} />

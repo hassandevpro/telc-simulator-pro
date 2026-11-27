@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { signOut } from "next-auth/react";
+import { useLocale } from "@/i18n/LocaleProvider";
+import { account } from "@/i18n/messages/account";
 
 export interface AccountMenuProps {
   name: string;
@@ -12,13 +14,6 @@ export interface AccountMenuProps {
   isSuperAdmin: boolean;
   ownsCenter: boolean;
 }
-
-const PLAN_LABEL: Record<string, string> = {
-  FREE: "Free",
-  STUDENT: "Student",
-  PREMIUM: "Premium",
-  CENTER: "Center",
-};
 
 /** Initiales à partir du nom (ou de l'e-mail en repli). */
 function initials(name: string, email: string): string {
@@ -41,6 +36,8 @@ export function AccountMenu({
   isSuperAdmin,
   ownsCenter,
 }: AccountMenuProps) {
+  const dictionary = account[useLocale()];
+  const t = dictionary.menu;
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -66,7 +63,7 @@ export function AccountMenu({
         onClick={() => setOpen((v) => !v)}
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label="Konto"
+        aria-label={t.account}
         className="flex h-8 w-8 items-center justify-center rounded-full bg-accent text-[12px] font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       >
         {initials(name, email)}
@@ -78,44 +75,44 @@ export function AccountMenu({
           className="absolute right-0 z-50 mt-2 w-64 rounded-md border border-border bg-surface py-2 text-[13px] shadow-lg"
         >
           <div className="px-3 py-2">
-            <p className="truncate font-medium">{name || "Konto"}</p>
+            <p className="truncate font-medium">{name || t.account}</p>
             <p className="truncate text-[12px] text-muted">{email}</p>
           </div>
 
           <div className="border-t border-border px-3 py-2">
             <div className="flex items-center justify-between">
-              <span className="text-muted">Plan</span>
-              <span className="font-medium">{PLAN_LABEL[plan] ?? plan}</span>
+              <span className="text-muted">{t.plan}</span>
+              <span className="font-medium">{dictionary.plans[plan] ?? plan}</span>
             </div>
             <div className="mt-1 flex items-center justify-between">
-              <span className="text-muted">Guthaben</span>
+              <span className="text-muted">{t.balance}</span>
               <span className="font-medium">
-                {isSuperAdmin ? "∞" : `${credits} Credit${credits === 1 ? "" : "s"}`}
+                {isSuperAdmin ? "∞" : dictionary.credits(credits)}
               </span>
             </div>
           </div>
 
           <div className="border-t border-border py-1">
             <MenuLink href="/dashboard" onClick={() => setOpen(false)}>
-              Übersicht
+              {dictionary.nav.overview}
             </MenuLink>
             <MenuLink href="/results" onClick={() => setOpen(false)}>
-              Ergebnisse
+              {dictionary.nav.results}
             </MenuLink>
             <MenuLink href="/dashboard/billing" onClick={() => setOpen(false)}>
-              Paiements
+              {t.payments}
             </MenuLink>
             <MenuLink href="/pricing" onClick={() => setOpen(false)}>
-              Plan ändern
+              {t.changePlan}
             </MenuLink>
             {isSuperAdmin ? (
               <MenuLink href="/admin" onClick={() => setOpen(false)}>
-                Administration
+                {t.admin}
               </MenuLink>
             ) : null}
             {ownsCenter ? (
               <MenuLink href="/center" onClick={() => setOpen(false)}>
-                Mein Zentrum
+                {t.center}
               </MenuLink>
             ) : null}
           </div>
@@ -127,7 +124,7 @@ export function AccountMenu({
               onClick={() => void signOut({ callbackUrl: "/" })}
               className="block w-full px-3 py-1.5 text-left text-danger hover:bg-background"
             >
-              Abmelden
+              {t.signOut}
             </button>
           </div>
         </div>

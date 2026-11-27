@@ -1,5 +1,9 @@
 /** En-têtes, pieds de page, bandeau cookies. `de: typeof fr` interdit les oublis. */
 const fr = {
+  meta: {
+    description:
+      "Entraînez-vous à l’examen telc Deutsch B1 et B2 dans des conditions proches du vrai : chronomètre, écoute unique, correction immédiate. Paiement par Orange Money.",
+  },
   nav: {
     preparation: "Préparation",
     pricing: "Tarifs",
@@ -31,6 +35,10 @@ const fr = {
 };
 
 const de: typeof fr = {
+  meta: {
+    description:
+      "Trainieren Sie für telc Deutsch B1 und B2 unter realistischen Bedingungen: Timer, einmaliges Hören, sofortige Auswertung. Bezahlung mit Orange Money.",
+  },
   nav: {
     preparation: "Vorbereitung",
     pricing: "Preise",

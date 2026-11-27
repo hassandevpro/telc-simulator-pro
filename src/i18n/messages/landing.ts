@@ -48,7 +48,7 @@ const fr = {
     },
     {
       title: "Examen",
-      text: "140 minutes : lecture, éléments de la langue, écoute (une seule fois) et expression écrite, avec un chronomètre global.",
+      text: "140 minutes en B2, 150 en B1 : lecture, éléments de la langue, écoute (une seule fois) et expression écrite, avec un chronomètre global.",
     },
     {
       title: "Résultat",
@@ -106,7 +106,7 @@ const de: typeof fr = {
     },
     {
       title: "Prüfung",
-      text: "140 Minuten: Lesen, Sprachbausteine, Hören (einmalige Wiedergabe) und Schreiben — mit globalem Timer.",
+      text: "140 Minuten (B2) bzw. 150 (B1): Lesen, Sprachbausteine, Hören (einmalige Wiedergabe) und Schreiben — mit globalem Timer.",
     },
     {
       title: "Ergebnis",

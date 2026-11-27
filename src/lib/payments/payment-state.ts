@@ -1,4 +1,5 @@
 import { PENDING_EXPIRY_MINUTES } from "@/config/payments";
+import { INTL_TAG, type Locale } from "@/i18n/config";
 
 /** État montré au client. « expired » n'existe pas en base (voir config). */
 export type PaymentViewState = "waiting" | "success" | "failed" | "expired";
@@ -27,11 +28,13 @@ export function formatAmountFr(amount: number, currency: string): string {
   return new Intl.NumberFormat("fr-FR", { style: "currency", currency }).format(amount);
 }
 
-export function formatDateFr(date: Date): string {
-  return date.toLocaleDateString("fr-FR", {
+export function formatDate(date: Date, locale: Locale): string {
+  return date.toLocaleDateString(INTL_TAG[locale], {
     day: "numeric",
     month: "long",
     year: "numeric",
     timeZone: "Africa/Douala",
   });
 }
+
+export const formatDateFr = (date: Date): string => formatDate(date, "fr");

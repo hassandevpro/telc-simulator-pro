@@ -8,6 +8,9 @@ import type { PersistedSessionState } from "@/types/session";
 import { PassProbability } from "./PassProbability";
 import { ScoreSummary } from "./ScoreSummary";
 import { SectionBreakdown } from "./SectionBreakdown";
+import { INTL_TAG } from "@/i18n/config";
+import { useLocale } from "@/i18n/LocaleProvider";
+import { account } from "@/i18n/messages/account";
 
 /**
  * Détail d'un résultat — charge la session depuis le repository (v1 :
@@ -15,6 +18,8 @@ import { SectionBreakdown } from "./SectionBreakdown";
  * v2 : deviendra une lecture serveur du modèle Result en base.
  */
 export function ResultView({ sessionId }: { sessionId: string }) {
+  const locale = useLocale();
+  const t = account[locale].results;
   const [state, setState] = useState<PersistedSessionState | null>(null);
   const [loaded, setLoaded] = useState(false);
 
@@ -31,14 +36,14 @@ export function ResultView({ sessionId }: { sessionId: string }) {
   }, [sessionId]);
 
   if (!loaded) {
-    return <p className="text-[13px] text-muted">Wird geladen…</p>;
+    return <p className="text-[13px] text-muted">{account[locale].sessions.loading}</p>;
   }
 
   const score = state?.result ?? null;
   if (!state || !score) {
     return (
       <Card muted className="p-4 text-[13px]">
-        Für diese Sitzung liegt kein Ergebnis vor.
+        {t.none}
         {state && state.status !== "SCORED" ? (
           <>
             {" "}
@@ -46,7 +51,7 @@ export function ResultView({ sessionId }: { sessionId: string }) {
               href={`/session/${sessionId}/abgabe`}
               className="text-accent underline underline-offset-2"
             >
-              Zur Abgabe
+              {t.toSubmit}
             </Link>
           </>
         ) : null}
@@ -60,11 +65,12 @@ export function ResultView({ sessionId }: { sessionId: string }) {
       <PassProbability score={score} />
       <SectionBreakdown score={score} />
       <p className="text-[12px] text-muted">
-        Ausgewertet am{" "}
-        {new Date(score.scoredAt).toLocaleString("de-DE", {
-          dateStyle: "medium",
-          timeStyle: "short",
-        })}
+        {t.scoredAt(
+          new Date(score.scoredAt).toLocaleString(INTL_TAG[locale], {
+            dateStyle: "medium",
+            timeStyle: "short",
+          }),
+        )}
       </p>
     </div>
   );

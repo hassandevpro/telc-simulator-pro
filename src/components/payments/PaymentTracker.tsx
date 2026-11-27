@@ -7,6 +7,8 @@ import { Button, Card } from "@/components/ui";
 import { STATUS_POLL_INTERVAL_MS, STATUS_POLL_MAX_MS } from "@/config/payments";
 import { whatsappLink } from "@/config/contact";
 import type { PaymentViewState } from "@/lib/payments/payment-state";
+import { useLocale } from "@/i18n/LocaleProvider";
+import { account } from "@/i18n/messages/account";
 
 /** Délai avant de quitter la page une fois le paiement confirmé. */
 const REDIRECT_AFTER_MS = 2_500;
@@ -24,6 +26,9 @@ export function PaymentTracker({
   initialState: PaymentViewState;
   successHref: string;
 }) {
+  const dictionary = account[useLocale()];
+  const t = dictionary.tracker;
+  const billingReference = dictionary.billing.reference;
   const router = useRouter();
   const [state, setState] = useState<PaymentViewState>(initialState);
   // L'interrogation automatique s'arrête au bout de quelques minutes pour ne
@@ -75,14 +80,12 @@ export function PaymentTracker({
 
   const help = (
     <a
-      href={whatsappLink(
-        `Bonjour, j’ai un problème avec mon paiement TELC Simulator Pro. Référence : ${reference}`,
-      )}
+      href={whatsappLink(t.whatsappText(reference))}
       target="_blank"
       rel="noopener noreferrer"
       className="inline-flex w-full items-center justify-center rounded-sm border border-border bg-background px-3 py-2 text-center text-[13px] font-medium"
     >
-      J’ai payé mais rien ne s’affiche (WhatsApp)
+      {t.help}
     </a>
   );
 
@@ -91,43 +94,38 @@ export function PaymentTracker({
       <div aria-live="polite" className="space-y-2">
         {state === "waiting" ? (
           <>
-            <p className="text-[15px] font-semibold">En attente de votre confirmation</p>
+            <p className="text-[15px] font-semibold">{t.waitingTitle}</p>
             <p className="text-[13px] text-muted">
-              Validez la demande de paiement sur votre téléphone. Cette page se met à jour
-              automatiquement. Ne payez pas une deuxième fois.
+              {t.waitingText}
             </p>
             {stopped ? (
               <p className="text-[13px]">
-                La confirmation n’est pas encore arrivée. Si votre compte a été débité, ne payez
-                pas à nouveau : vérifiez ci-dessous ou écrivez-nous.
+                {t.stopped}
               </p>
             ) : null}
           </>
         ) : state === "success" ? (
           <>
-            <p className="text-[15px] font-semibold">Paiement confirmé</p>
-            <p className="text-[13px] text-muted">Votre accès est actif. Redirection…</p>
+            <p className="text-[15px] font-semibold">{t.successTitle}</p>
+            <p className="text-[13px] text-muted">{t.successText}</p>
           </>
         ) : state === "failed" ? (
           <>
-            <p className="text-[15px] font-semibold text-danger">Paiement non abouti</p>
+            <p className="text-[15px] font-semibold text-danger">{t.failedTitle}</p>
             <p className="text-[13px] text-muted">
-              La transaction a échoué ou a été annulée. Si votre compte a tout de même été
-              débité, écrivez-nous avant de réessayer.
+              {t.failedText}
             </p>
           </>
         ) : (
           <>
-            <p className="text-[15px] font-semibold">Aucune confirmation reçue</p>
+            <p className="text-[15px] font-semibold">{t.expiredTitle}</p>
             <p className="text-[13px] text-muted">
-              Nous n’avons pas reçu la confirmation de ce paiement dans le délai prévu. Si
-              votre compte a été débité, ne payez pas à nouveau : écrivez-nous avec la
-              référence. Une confirmation tardive reste prise en compte.
+              {t.expiredText}
             </p>
           </>
         )}
         {offline ? (
-          <p className="text-[12px] text-danger">Réseau indisponible, nouvel essai en cours.</p>
+          <p className="text-[12px] text-danger">{t.offline}</p>
         ) : null}
       </div>
 
@@ -136,7 +134,7 @@ export function PaymentTracker({
           href={successHref}
           className="inline-flex w-full items-center justify-center rounded-sm bg-accent px-3 py-2 text-[13px] font-medium text-white"
         >
-          Accéder à mes examens
+          {t.toExams}
         </Link>
       ) : null}
       {(state === "waiting" && stopped) || state === "expired" ? (
@@ -149,7 +147,7 @@ export function PaymentTracker({
             void check();
           }}
         >
-          Vérifier à nouveau
+          {t.checkAgain}
         </Button>
       ) : null}
       {state === "failed" ? (
@@ -157,12 +155,12 @@ export function PaymentTracker({
           href="/pricing"
           className="inline-flex w-full items-center justify-center rounded-sm bg-accent px-3 py-2 text-[13px] font-medium text-white"
         >
-          Réessayer
+          {t.retry}
         </Link>
       ) : null}
       {state !== "success" ? help : null}
 
-      <p className="break-all text-[11px] text-muted">Référence : {reference}</p>
+      <p className="break-all text-[11px] text-muted">{billingReference} {reference}</p>
     </Card>
   );
 }

@@ -10,7 +10,8 @@ import { auth } from "@/i18n/messages/auth";
 const schema = z.object({ email: z.email().max(200) });
 
 export async function POST(request: Request) {
-  const t = auth[requestLocale(request)].api;
+  const locale = requestLocale(request);
+  const t = auth[locale].api;
   const byIp = await enforceRateLimit(`forgot:ip:${clientIp(request)}`, 20, 60 * 60_000);
   if (!byIp.allowed) {
     return NextResponse.json(
@@ -31,7 +32,7 @@ export async function POST(request: Request) {
     // L'origine vient de APP_URL si elle est définie : le lien ne dépend alors
     // pas de l'en-tête Host de la requête.
     const origin = (process.env.APP_URL || new URL(request.url).origin).replace(/\/+$/, "");
-    await defer(() => requestPasswordReset(email, origin));
+    await defer(() => requestPasswordReset(email, origin, locale));
   }
   // Réponse unique, que le compte existe ou non.
   return NextResponse.json({ ok: true, message: t.forgotSent });

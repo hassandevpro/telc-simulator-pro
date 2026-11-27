@@ -1,6 +1,8 @@
 import { Card, ProgressBar } from "@/components/ui";
 import { EXAM_STRUCTURES, getPart, getSection } from "@/config/exam-structure";
 import type { SessionScore } from "@/types/scoring";
+import { useLocale } from "@/i18n/LocaleProvider";
+import { account } from "@/i18n/messages/account";
 
 /**
  * Détail par section et par Teil : points, maximum, items répondus.
@@ -8,6 +10,7 @@ import type { SessionScore } from "@/types/scoring";
  */
 export function SectionBreakdown({ score }: { score: SessionScore }) {
   const structure = EXAM_STRUCTURES.B2;
+  const t = account[useLocale()].results;
 
   return (
     <div className="space-y-4">
@@ -33,7 +36,7 @@ export function SectionBreakdown({ score }: { score: SessionScore }) {
               <ProgressBar
                 value={section.points}
                 max={section.maxPoints}
-                label={`${label}: ${section.points} von ${section.maxPoints} Punkten`}
+                label={t.progressLabel(label, section.points, section.maxPoints)}
               />
             </div>
             <div className="mt-3 divide-y divide-border border-t border-border">
@@ -50,7 +53,7 @@ export function SectionBreakdown({ score }: { score: SessionScore }) {
                     <span className="font-mono tabular-nums">
                       {part.points} / {part.maxPoints}
                       <span className="ml-3 text-muted">
-                        ({part.answeredCount}/{part.itemCount} beantwortet)
+                        ({t.answered(part.answeredCount, part.itemCount)})
                       </span>
                     </span>
                   </div>

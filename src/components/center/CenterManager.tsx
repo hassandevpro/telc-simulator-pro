@@ -3,6 +3,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { Button, Card } from "@/components/ui";
 import { SeatPurchasePanel } from "./SeatPurchasePanel";
+import { INTL_TAG } from "@/i18n/config";
+import { useLocale } from "@/i18n/LocaleProvider";
+import { center as messages } from "@/i18n/messages/center";
 
 interface Member {
   id: string;
@@ -28,6 +31,8 @@ interface CenterData {
  * d'invitation, achète des sièges (quota d'étudiants) et gère ses membres.
  */
 export function CenterManager({ paymentSuccess }: { paymentSuccess: boolean }) {
+  const locale = useLocale();
+  const t = messages[locale];
   const [center, setCenter] = useState<CenterData | null>(null);
   const [members, setMembers] = useState<Member[]>([]);
   const [loaded, setLoaded] = useState(false);
@@ -39,7 +44,7 @@ export function CenterManager({ paymentSuccess }: { paymentSuccess: boolean }) {
   const load = useCallback(async () => {
     const response = await fetch("/api/center");
     if (!response.ok) {
-      setError("Nicht abrufbar.");
+      setError(t.unavailable);
       setLoaded(true);
       return;
     }
@@ -50,7 +55,7 @@ export function CenterManager({ paymentSuccess }: { paymentSuccess: boolean }) {
     setCenter(data.center);
     setMembers(data.members);
     setLoaded(true);
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     Promise.resolve().then(load).catch(() => undefined);
@@ -66,7 +71,7 @@ export function CenterManager({ paymentSuccess }: { paymentSuccess: boolean }) {
     });
     if (!response.ok) {
       const data = (await response.json().catch(() => null)) as { error?: string } | null;
-      setError(data?.error ?? "Erstellen fehlgeschlagen.");
+      setError(data?.error ?? t.create.failed);
     } else {
       await load();
     }
@@ -88,22 +93,21 @@ export function CenterManager({ paymentSuccess }: { paymentSuccess: boolean }) {
   };
 
   if (!loaded) {
-    return <p className="text-[13px] text-muted">Wird geladen…</p>;
+    return <p className="text-[13px] text-muted">{t.loading}</p>;
   }
 
   // ── Aucun centre : formulaire de création ────────────────────────────────
   if (!center) {
     return (
       <Card className="max-w-md p-5">
-        <h2 className="text-[15px] font-semibold">Zentrum einrichten</h2>
+        <h2 className="text-[15px] font-semibold">{t.create.title}</h2>
         <p className="mt-1 text-[13px] text-muted">
-          Geben Sie Ihrem Zentrum einen Namen. Danach erhalten Sie einen
-          Einladungslink für Ihre Studierenden.
+          {t.create.text}
         </p>
         <input
           value={name}
           onChange={(event) => setName(event.target.value)}
-          placeholder="Name des Zentrums"
+          placeholder={t.create.placeholder}
           className="mt-3 w-full border border-border bg-background px-2.5 py-1.5 text-[13px] rounded-sm focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent"
         />
         {error ? <p className="mt-2 text-[12px] text-danger">{error}</p> : null}
@@ -113,7 +117,7 @@ export function CenterManager({ paymentSuccess }: { paymentSuccess: boolean }) {
           disabled={busy || name.trim().length < 2}
           onClick={() => void createCenter()}
         >
-          Zentrum erstellen
+          {t.create.submit}
         </Button>
       </Card>
     );
@@ -129,7 +133,7 @@ export function CenterManager({ paymentSuccess }: { paymentSuccess: boolean }) {
     <div className="space-y-4">
       {paymentSuccess ? (
         <p className="rounded-sm border border-border bg-surface px-3 py-2 text-[13px]">
-          Zahlung erhalten — die Plätze werden Ihrem Zentrum gutgeschrieben.
+          {t.paymentSuccess}
         </p>
       ) : null}
 
@@ -137,22 +141,19 @@ export function CenterManager({ paymentSuccess }: { paymentSuccess: boolean }) {
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="text-[15px] font-semibold">{center.name}</h2>
           <span className="text-[13px] text-muted tabular-nums">
-            {center.memberCount} / {center.seats} Plätze belegt
-            {" · "}
-            {seatsFree} frei
+            {t.occupancy(center.memberCount, center.seats, seatsFree)}
             {center.seatsValidUntil
               ? new Date(center.seatsValidUntil).getUTCFullYear() >= 2099
-                ? " · unbefristet"
-                : ` · gültig bis ${new Date(center.seatsValidUntil).toLocaleDateString("de-DE")}`
-              : " · keine aktiven Plätze"}
+                ? t.unlimited
+                : t.validUntil(new Date(center.seatsValidUntil).toLocaleDateString(INTL_TAG[locale]))
+              : t.noActiveSeats}
           </span>
         </div>
 
         <div className="mt-4 border-t border-border pt-4">
-          <p className="text-[13px] font-medium">Einladung</p>
+          <p className="text-[13px] font-medium">{t.invitation}</p>
           <p className="mt-1 text-[12px] text-muted">
-            Teilen Sie diesen Link (er enthält die Zugangs-Schlüssel) mit Ihren
-            Studierenden. Sie treten nach der Anmeldung mit einem Klick bei.
+            {t.invitationText}
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <code className="flex-1 min-w-0 truncate border border-border bg-surface px-2 py-1.5 text-[12px] rounded-sm">
@@ -167,27 +168,28 @@ export function CenterManager({ paymentSuccess }: { paymentSuccess: boolean }) {
                 window.setTimeout(() => setCopied(false), 1500);
               }}
             >
-              {copied ? "Kopiert" : "Kopieren"}
+              {copied ? t.copied : t.copy}
             </Button>
             <Button variant="secondary" disabled={busy} onClick={() => void regenerate()}>
-              Schlüssel erneuern
+              {t.regenerate}
             </Button>
           </div>
           <p className="mt-1 text-[12px] text-muted">
-            Schlüssel: <span className="font-mono">{center.inviteCode}</span>
+            {t.key} <span className="font-mono">{center.inviteCode}</span>
           </p>
         </div>
 
         {center.pendingCredits > 0 && center.pendingCreditsAt ? (
           <p className="mt-2 text-[12px] text-muted">
-            {center.pendingCredits} Credits der bezahlten Verlängerung werden am{" "}
-            {new Date(center.pendingCreditsAt).toLocaleDateString("de-DE")}{" "}
-            gutgeschrieben.
+            {t.pending(
+              center.pendingCredits,
+              new Date(center.pendingCreditsAt).toLocaleDateString(INTL_TAG[locale]),
+            )}
           </p>
         ) : null}
 
         <div className="mt-4 max-w-sm border-t border-border pt-4">
-          <p className="text-[13px] font-medium">Plätze kaufen (pro Studierende/n)</p>
+          <p className="text-[13px] font-medium">{t.buySeats}</p>
           <div className="mt-2">
             <SeatPurchasePanel initialSeats={Math.max(1, center.seats || 10)} />
           </div>
@@ -198,11 +200,11 @@ export function CenterManager({ paymentSuccess }: { paymentSuccess: boolean }) {
 
       <Card className="divide-y divide-border">
         <p className="px-4 py-2 text-[12px] font-semibold uppercase tracking-wider text-muted">
-          Studierende
+          {t.students}
         </p>
         {members.length === 0 ? (
           <p className="p-4 text-[13px] text-muted">
-            Noch keine Studierenden beigetreten.
+            {t.noStudents}
           </p>
         ) : (
           members.map((member) => (
@@ -219,7 +221,7 @@ export function CenterManager({ paymentSuccess }: { paymentSuccess: boolean }) {
                 disabled={busy}
                 onClick={() => void removeMember(member.id)}
               >
-                Entfernen
+                {t.remove}
               </Button>
             </div>
           ))

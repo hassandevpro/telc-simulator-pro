@@ -5,14 +5,9 @@ import Link from "next/link";
 import { Card } from "@/components/ui";
 import { sessionRepository } from "@/lib/repository";
 import type { PersistedSessionState } from "@/types/session";
-
-const STATUS_LABELS: Record<string, string> = {
-  AUDIO_CHECK: "Audiotest ausstehend",
-  IN_PROGRESS: "In Bearbeitung",
-  SUBMITTED: "Abgegeben",
-  EXPIRED: "Zeit abgelaufen",
-  SCORED: "Ausgewertet",
-};
+import { INTL_TAG } from "@/i18n/config";
+import { useLocale } from "@/i18n/LocaleProvider";
+import { account } from "@/i18n/messages/account";
 
 export interface SessionListProps {
   /** Id du candidat connecté : seules SES sessions sont affichées. Le
@@ -26,6 +21,8 @@ export interface SessionListProps {
  * cloisonné à l'utilisateur courant.
  */
 export function SessionList({ ownerKey }: SessionListProps) {
+  const locale = useLocale();
+  const t = account[locale].sessions;
   const [sessions, setSessions] = useState<PersistedSessionState[]>([]);
   const [loaded, setLoaded] = useState(false);
 
@@ -42,13 +39,13 @@ export function SessionList({ ownerKey }: SessionListProps) {
   }, [ownerKey]);
 
   if (!loaded) {
-    return <p className="text-[13px] text-muted">Wird geladen…</p>;
+    return <p className="text-[13px] text-muted">{t.loading}</p>;
   }
 
   if (sessions.length === 0) {
     return (
       <Card muted className="p-4 text-[13px] text-muted">
-        Noch keine Prüfungssitzungen auf diesem Gerät.
+        {t.empty}
       </Card>
     );
   }
@@ -63,8 +60,8 @@ export function SessionList({ ownerKey }: SessionListProps) {
           <div>
             <p className="font-medium">{session.sessionId}</p>
             <p className="text-[12px] text-muted">
-              {STATUS_LABELS[session.status] ?? session.status} ·{" "}
-              {new Date(session.updatedAt).toLocaleString("de-DE", {
+              {t.status[session.status] ?? session.status} ·{" "}
+              {new Date(session.updatedAt).toLocaleString(INTL_TAG[locale], {
                 dateStyle: "medium",
                 timeStyle: "short",
               })}
@@ -85,7 +82,7 @@ export function SessionList({ ownerKey }: SessionListProps) {
               }
               className="text-accent underline underline-offset-2"
             >
-              {session.status === "SCORED" ? "Ergebnis" : "Öffnen"}
+              {session.status === "SCORED" ? t.result : t.open}
             </Link>
           </div>
         </div>

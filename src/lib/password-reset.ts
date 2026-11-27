@@ -3,6 +3,7 @@ import { createHash, randomBytes } from "node:crypto";
 import bcrypt from "bcryptjs";
 import { db } from "@/lib/db";
 import { sendPasswordResetEmail } from "@/lib/email";
+import { DEFAULT_LOCALE, type Locale } from "@/i18n/config";
 
 /**
  * Réinitialisation du mot de passe. Réutilise la table VerificationToken sans
@@ -24,7 +25,11 @@ const hashToken = (token: string) =>
  * la même façon dans tous les cas. Un compte créé avec Google peut aussi se
  * donner un mot de passe : recevoir le lien prouve la possession de l'adresse.
  */
-export async function requestPasswordReset(email: string, origin: string): Promise<void> {
+export async function requestPasswordReset(
+  email: string,
+  origin: string,
+  locale: Locale = DEFAULT_LOCALE,
+): Promise<void> {
   const user = await db.user.findUnique({ where: { email }, select: { id: true } });
   if (!user) return;
   const token = randomBytes(32).toString("hex");
@@ -41,7 +46,7 @@ export async function requestPasswordReset(email: string, origin: string): Promi
   ]);
   // Jeton dans le fragment (#) : il n'apparaît ni dans les journaux du
   // serveur ni dans l'en-tête Referer.
-  await sendPasswordResetEmail(email, `${origin}/reset-password#token=${token}`);
+  await sendPasswordResetEmail(email, `${origin}/reset-password#token=${token}`, locale);
 }
 
 /**
