@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { Button } from "@/components/ui";
 
 /**
@@ -197,6 +198,12 @@ export function SeatPurchasePanel({ initialSeats = 10 }: { initialSeats?: number
       <Button variant="secondary" className="w-full" disabled={!canPay} onClick={() => void buy("flutterwave")}>
         {busy === "flutterwave" ? "Weiterleitung…" : "Mobile Money / Afrika"}
       </Button>
+      <p lang="fr" className="text-[12px] text-muted">
+        En payant, vous acceptez les{" "}
+        <Link href="/cgv" className="underline underline-offset-2">conditions de vente</Link>{" "}
+        et la politique de{" "}
+        <Link href="/remboursement" className="underline underline-offset-2">remboursement et crédits</Link>.
+      </p>
       {error ? <p className="text-[12px] text-danger">{error}</p> : null}
     </div>
   );

@@ -168,6 +168,13 @@ export function RegisterForm() {
         callbackUrl="/pricing?welcome=1"
       />
 
+      <p lang="fr" className="mt-3 text-[12px] text-muted">
+        En créant un compte (e-mail ou Google), vous acceptez les{" "}
+        <Link href="/cgv" className="underline underline-offset-2">conditions générales</Link>{" "}
+        et la{" "}
+        <Link href="/confidentialite" className="underline underline-offset-2">politique de confidentialité</Link>.
+      </p>
+
       <p className="mt-4 text-[12px] text-muted">
         Bereits registriert?{" "}
         <Link

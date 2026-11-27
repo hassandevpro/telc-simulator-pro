@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { Button } from "@/components/ui";
 import { CAMERPAY_MTN_ENABLED } from "@/config/payments";
 import { PLAN_PRICES, type PayablePlan } from "@/config/pricing";
@@ -163,6 +164,12 @@ export function PlanCheckout({
       </Button>
       <p className="text-[12px] text-muted">
         Vous allez recevoir une demande de confirmation sur votre téléphone.
+      </p>
+      <p className="text-[12px] text-muted">
+        En payant, vous acceptez les{" "}
+        <Link href="/cgv" className="underline underline-offset-2">conditions de vente</Link>{" "}
+        et la politique de{" "}
+        <Link href="/remboursement" className="underline underline-offset-2">remboursement et crédits</Link>.
       </p>
 
       {error ? (

@@ -1,9 +1,9 @@
 /**
  * Offres commerciales — Student / Center / Premium (+ FREE implicite).
  * Contenu marketing centralisé ici : la page /pricing et le gating du
- * catalogue lisent cette config. Les montants sont des valeurs de
- * lancement à ajuster librement ; aucun paiement en ligne en v1 —
- * l'attribution des plans se fait via l'administration.
+ * catalogue lisent cette config. Les libellés de prix servent à
+ * l'affichage ; le montant FACTURÉ est décidé côté serveur à partir de
+ * config/pricing.ts (les deux doivent rester identiques).
  */
 
 import { CENTER_CREDITS_PER_SEAT, PLAN_CREDITS } from "./credits";
@@ -65,7 +65,7 @@ export const PLAN_DEFINITIONS: PlanDefinition[] = [
     ],
     cta: {
       label: "Kontakt aufnehmen",
-      href: "mailto:kontakt@telc-simulator.example",
+      href: "/contact",
     },
   },
 ];

@@ -5,6 +5,8 @@ import { creditBalanceFor } from "@/lib/center-seats";
 import { db } from "@/lib/db";
 import { getCurrentUserPlan } from "@/lib/billing";
 import { AccountMenu } from "@/components/account";
+import { CookieNotice } from "@/components/legal/CookieNotice";
+import { LegalLinks } from "@/components/legal/LegalLinks";
 
 /**
  * Layout de l'espace candidat connecté (dashboard, résultats).
@@ -69,6 +71,10 @@ export default async function DashboardLayout({
         </div>
       </header>
       <main className="mx-auto max-w-6xl px-4 py-6">{children}</main>
+      <footer className="border-t border-border">
+        <LegalLinks className="mx-auto max-w-6xl px-4 py-3" />
+      </footer>
+      <CookieNotice />
     </div>
   );
 }
