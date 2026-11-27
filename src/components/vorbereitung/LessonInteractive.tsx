@@ -59,7 +59,7 @@ export function LessonInteractive({
         </div>
         <div className="flex items-center gap-2">
           {!authenticated ? (
-            <Link href="/login" className="text-[13px] text-muted hover:text-foreground">
+            <Link href="/login" className="cible text-[13px] text-muted hover:text-foreground">
               {t.login}
             </Link>
           ) : null}

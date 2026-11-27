@@ -10,7 +10,7 @@ export default function AuthLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <div className="flex min-h-screen flex-col bg-surface">
+    <div className="tactile flex min-h-screen flex-col bg-surface">
       <div className="flex justify-end px-4 pt-3">
         <LanguageSwitcher />
       </div>

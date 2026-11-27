@@ -57,7 +57,7 @@ export default async function LessonPage({
   return (
     <article className="space-y-8">
       <nav className="text-[12px] text-muted">
-        <Link href="/vorbereitung" className="hover:text-foreground">
+        <Link href="/vorbereitung" className="cible hover:text-foreground">
           {t.title}
         </Link>
         {track ? <span> / {t.tracks[track.id].label}</span> : null}
@@ -105,7 +105,7 @@ export default async function LessonPage({
         {previous ? (
           <Link
             href={`/vorbereitung/${previous.slug}`}
-            className="text-muted hover:text-foreground"
+            className="cible text-muted hover:text-foreground"
           >
             ← {previous.title}
           </Link>
@@ -115,7 +115,7 @@ export default async function LessonPage({
         {next ? (
           <Link
             href={`/vorbereitung/${next.slug}`}
-            className="text-right text-muted hover:text-foreground"
+            className="cible text-right text-muted hover:text-foreground"
           >
             {next.title} →
           </Link>

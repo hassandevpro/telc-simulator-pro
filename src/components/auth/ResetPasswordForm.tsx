@@ -90,7 +90,7 @@ export function ResetPasswordForm() {
         </Button>
       </form>
       <p className="mt-4 text-[12px]">
-        <Link href="/forgot-password" className="text-accent underline underline-offset-2">
+        <Link href="/forgot-password" className="cible text-accent underline underline-offset-2">
           {t.reset.newLink}
         </Link>
       </p>

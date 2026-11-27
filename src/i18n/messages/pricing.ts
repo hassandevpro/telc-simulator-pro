@@ -4,6 +4,7 @@
  * config/pricing.ts (facturation).
  */
 import { CENTER_CREDITS_PER_SEAT, PLAN_CREDITS } from "@/config/credits";
+import { PLAN_PRICES } from "@/config/pricing";
 
 interface PlanText {
   period: string;
@@ -21,22 +22,22 @@ const fr = {
   recommended: "Recommandé",
   plans: {
     STUDENT: {
-      period: "par mois",
+      period: `pour ${PLAN_PRICES.STUDENT.durationDays} jours`,
       description: "Pour les candidats individuels.",
       features: [
         "Tous les examens blancs publiés",
         "Environnement fidèle à l’examen",
         "Correction immédiate avec estimation de réussite",
-        `${PLAN_CREDITS.STUDENT} crédits d’examen par mois`,
+        `${PLAN_CREDITS.STUDENT} crédits d’examen par paiement`,
         "Refaire un examen déjà passé sans crédit",
       ],
     },
     PREMIUM: {
-      period: "par mois",
+      period: `pour ${PLAN_PRICES.STUDENT.durationDays} jours`,
       description: "Pour une préparation intensive.",
       features: [
         "Tout ce que comprend Student",
-        `${PLAN_CREDITS.PREMIUM} crédits d’examen par mois`,
+        `${PLAN_CREDITS.PREMIUM} crédits d’examen par paiement`,
         "Analyse détaillée de la progression",
         "Assistance prioritaire",
         "Accès anticipé aux nouveaux examens blancs",
@@ -139,22 +140,22 @@ const de: typeof fr = {
   recommended: "Empfohlen",
   plans: {
     STUDENT: {
-      period: "pro Monat",
+      period: `für ${PLAN_PRICES.STUDENT.durationDays} Tage`,
       description: "Für einzelne Kandidatinnen und Kandidaten.",
       features: [
         "Alle veröffentlichten Modelltests",
         "Originalgetreue Prüfungsumgebung",
         "Sofortige Auswertung mit Bestehensprognose",
-        `${PLAN_CREDITS.STUDENT} Prüfungscredits pro Monat`,
+        `${PLAN_CREDITS.STUDENT} Prüfungscredits pro Zahlung`,
         "Bereits absolvierte Prüfungen ohne Credit wiederholen",
       ],
     },
     PREMIUM: {
-      period: "pro Monat",
+      period: `für ${PLAN_PRICES.STUDENT.durationDays} Tage`,
       description: "Für die intensive Prüfungsvorbereitung.",
       features: [
         "Alles aus Student",
-        `${PLAN_CREDITS.PREMIUM} Prüfungscredits pro Monat`,
+        `${PLAN_CREDITS.PREMIUM} Prüfungscredits pro Zahlung`,
         "Detaillierte Fortschrittsauswertung",
         "Priorisierter Support",
         "Frühzugang zu neuen Modelltests",

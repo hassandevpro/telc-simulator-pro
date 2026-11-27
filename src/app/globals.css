@@ -32,3 +32,43 @@ body {
   line-height: 1.45;
   -webkit-font-smoothing: antialiased;
 }
+
+/*
+ * Petits écrans, hors examen et administration (classe .tactile posée par les
+ * mises en page) : cibles de 44 px, et texte de saisie à 16 px, en dessous
+ * duquel iOS zoome sur la page à chaque champ. Hors « @layer » : ces règles
+ * priment sur les classes utilitaires des composants.
+ */
+@media (max-width: 639px) {
+  .tactile input:not([type="radio"], [type="checkbox"], [type="hidden"]),
+  .tactile textarea,
+  .tactile select {
+    font-size: 16px;
+  }
+
+  .tactile input:not([type="radio"], [type="checkbox"], [type="hidden"]),
+  .tactile select,
+  .tactile button,
+  .tactile summary {
+    min-height: 44px;
+  }
+
+  .tactile button {
+    min-width: 44px;
+  }
+
+  /* « cible » : lien isolé, hors d'une phrase. */
+  .tactile .cible,
+  .tactile nav ul a,
+  .tactile :is(header, footer) a,
+  .tactile [role="menu"] a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .tactile label:has(> input[type="radio"]) {
+    min-height: 44px;
+    padding-block: 0.625rem;
+  }
+}

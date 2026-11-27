@@ -78,7 +78,7 @@ export function ForgotPasswordForm() {
         </form>
       )}
       <p className="mt-4 text-[12px]">
-        <Link href="/login" className="text-accent underline underline-offset-2">
+        <Link href="/login" className="cible text-accent underline underline-offset-2">
           {t.forgot.back}
         </Link>
       </p>
