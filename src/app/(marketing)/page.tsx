@@ -1,5 +1,11 @@
 import Link from "next/link";
-import { Button, Card } from "@/components/ui";
+import { Card } from "@/components/ui";
+import { whatsappLink } from "@/config/contact";
+import { PLAN_CREDITS } from "@/config/credits";
+import { CAMERPAY_MTN_ENABLED } from "@/config/payments";
+import { CENTER_SEAT_PRICE, PLAN_PRICES } from "@/config/pricing";
+import { auth } from "@/lib/auth";
+import { formatAmountFr } from "@/lib/payments/payment-state";
 import { LESSONS, TRACKS } from "@/content/vorbereitung";
 import { landing } from "@/i18n/messages/landing";
 import { preparation } from "@/i18n/messages/preparation";
@@ -15,11 +21,23 @@ const EXERCISE_COUNT = LESSONS.reduce(
   0,
 );
 
+// Liens habillés en boutons : un <button> dans un <a> serait du HTML invalide.
+const primary =
+  "inline-flex items-center justify-center rounded-sm border border-accent bg-accent px-5 py-3 text-[15px] font-semibold text-white hover:bg-[#1e40af]";
+const secondary =
+  "inline-flex items-center justify-center rounded-sm border border-border bg-background px-4 py-3 text-[14px] font-medium hover:bg-surface";
+const heading = "text-[13px] font-semibold uppercase tracking-wide text-muted";
+
 /** Landing — même langage visuel que le simulateur : sobre, dense, sans effets. */
 export default async function LandingPage() {
   const locale = await getLocale();
   const t = landing[locale];
   const tracks = preparation[locale].tracks;
+  const loggedIn = Boolean((await auth().catch(() => null))?.user?.id);
+  // « demo=1 » : après l'inscription, droit au tableau de bord, pas aux tarifs.
+  const demoHref = loggedIn ? "/dashboard" : "/register?demo=1";
+  const demoLabel = loggedIn ? t.toDashboard : t.tryDemo;
+  const days = PLAN_PRICES.STUDENT.durationDays;
   return (
     <div className="space-y-12">
       <section className="border-b border-border pb-10 pt-4">
@@ -32,17 +50,82 @@ export default async function LandingPage() {
         <p className="mt-3 max-w-xl text-[14px] leading-relaxed text-muted">
           {t.intro}
         </p>
-        <div className="mt-6 flex flex-wrap gap-2">
-          <Link href="/register">
-            <Button variant="primary">{t.tryFree}</Button>
+        <div className="mt-6 flex flex-col gap-2 sm:flex-row">
+          <Link href={demoHref} className={primary}>
+            {demoLabel}
           </Link>
-          <Link href="/vorbereitung">
-            <Button variant="secondary">{t.seePreparation}</Button>
-          </Link>
-          <Link href="/pricing">
-            <Button variant="ghost">{t.pricing}</Button>
+          <Link href="#tarifs" className={secondary}>
+            {t.seePrices}
           </Link>
         </div>
+        {loggedIn ? null : (
+          <p className="mt-2 text-[12px] text-muted">{t.demoNote(PLAN_CREDITS.FREE)}</p>
+        )}
+      </section>
+
+      <section>
+        <h2 className={heading}>{t.previewTitle}</h2>
+        <figure className="mt-3">
+          {/* Deux cadrages, un seul téléchargé selon la largeur d'écran. */}
+          <picture>
+            <source
+              media="(min-width: 640px)"
+              srcSet="/apercu/examen-desktop.webp"
+              width={1100}
+              height={680}
+            />
+            <img
+              src="/apercu/examen-mobile.webp"
+              alt={t.previewAlt}
+              width={780}
+              height={1440}
+              loading="lazy"
+              decoding="async"
+              className="mx-auto h-auto w-full max-w-[300px] rounded-sm border border-border sm:max-w-full"
+            />
+          </picture>
+          <figcaption className="mt-2 text-[12px] text-muted">{t.previewCaption}</figcaption>
+        </figure>
+      </section>
+
+      <section id="tarifs" className="scroll-mt-4">
+        <h2 className={heading}>{t.pricesTitle}</h2>
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          {(["STUDENT", "PREMIUM"] as const).map((plan) => (
+            <Card key={plan} className="flex flex-col p-4">
+              <h3 className="text-[14px] font-semibold">{PLAN_PRICES[plan].label}</h3>
+              <p className="mt-1">
+                <span className="text-2xl font-semibold tabular-nums">
+                  {formatAmountFr(PLAN_PRICES[plan].xaf, "XAF")}
+                </span>{" "}
+                <span className="text-[12px] text-muted">
+                  {t.perDays(PLAN_PRICES[plan].durationDays)}
+                </span>
+              </p>
+              <p className="mt-1 flex-1 text-[13px]">{t.creditsIncluded(PLAN_CREDITS[plan])}</p>
+              <Link href={`/pricing#plan-${plan}`} className={`mt-3 ${secondary}`}>
+                {t.choose}
+              </Link>
+            </Card>
+          ))}
+        </div>
+        <p className="mt-2 text-[13px] text-muted">
+          {t.oneOff}{" "}
+          <Link href="/pricing#plan-CENTER" className="underline underline-offset-2">
+            {t.centerPrice(formatAmountFr(CENTER_SEAT_PRICE.xaf, "XAF"))}
+          </Link>
+        </p>
+
+        <h3 className="mt-4 text-[14px] font-semibold">{t.paymentTitle}</h3>
+        <ul className="mt-2 flex flex-wrap gap-2 text-[13px]">
+          <li className="rounded-sm border border-accent px-3 py-1.5">
+            <strong>{t.orange}</strong> · {t.available}
+          </li>
+          <li className="rounded-sm border border-border px-3 py-1.5 text-muted">
+            <strong>{t.mtn}</strong> · {CAMERPAY_MTN_ENABLED ? t.available : t.soon}
+          </li>
+        </ul>
+        <p className="mt-2 text-[12px] text-muted">{t.paymentNote}</p>
       </section>
 
       <section>
@@ -90,7 +173,7 @@ export default async function LandingPage() {
         </div>
       </section>
 
-      <section className="pb-4">
+      <section>
         <h2 className="text-[13px] font-semibold uppercase tracking-wide text-muted">
           {t.howTitle}
         </h2>
@@ -106,6 +189,38 @@ export default async function LandingPage() {
               </p>
             </Card>
           ))}
+        </div>
+      </section>
+
+      <section>
+        <h2 className={heading}>{t.faqTitle}</h2>
+        <div className="mt-2 max-w-2xl">
+          {t.faq(PLAN_CREDITS.FREE, days, CAMERPAY_MTN_ENABLED).map((item) => (
+            <details key={item.q} className="border-b border-border">
+              <summary className="cursor-pointer py-3 text-[14px] font-medium">{item.q}</summary>
+              <p className="pb-3 text-[13px] leading-relaxed text-muted">{item.a}</p>
+            </details>
+          ))}
+        </div>
+        <Link href="/faq" className="mt-2 inline-block py-2 text-[13px] text-accent underline underline-offset-2">
+          {t.allQuestions}
+        </Link>
+      </section>
+
+      <section className="border-t border-border pb-4 pt-8">
+        <p className="text-[16px] font-semibold">{t.finalTitle}</p>
+        <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+          <Link href={demoHref} className={primary}>
+            {demoLabel}
+          </Link>
+          <a
+            href={whatsappLink(t.whatsappText)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={secondary}
+          >
+            {t.whatsapp}
+          </a>
         </div>
       </section>
     </div>

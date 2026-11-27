@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -41,6 +41,9 @@ const inputClass =
 /** Inscription : POST /api/auth/register puis connexion automatique. */
 export function RegisterForm() {
   const router = useRouter();
+  // Venu du bouton « Essayer la démo » : vers l'examen. Sinon : vers les tarifs.
+  // Deux destinations fixes, jamais une adresse lue dans l'URL.
+  const afterSignup = useSearchParams().get("demo") === "1" ? "/dashboard" : "/pricing?welcome=1";
   const t = auth[useLocale()];
   const [serverError, setServerError] = useState<string | null>(null);
   const [registeredEmail, setRegisteredEmail] = useState<string | null>(null);
@@ -93,7 +96,7 @@ export function RegisterForm() {
       password: values.password,
       redirect: false,
     });
-    router.push("/pricing?welcome=1");
+    router.push(afterSignup);
     router.refresh();
   };
 
@@ -175,7 +178,7 @@ export function RegisterForm() {
       </div>
       <GoogleButton
         label={t.register.google}
-        callbackUrl="/pricing?welcome=1"
+        callbackUrl={afterSignup}
       />
 
       <p className="mt-3 text-[12px] text-muted">

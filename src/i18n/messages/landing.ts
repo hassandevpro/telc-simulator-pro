@@ -1,12 +1,63 @@
-/** Page d'accueil. */
+/** Page d'accueil. Les prix et crédits viennent de la configuration, jamais d'ici. */
 const fr = {
   eyebrow: "telc Deutsch B1 · B2 — simulation d’examen",
   title: "Entraînez-vous dans les vraies conditions de l’examen.",
   intro:
     "TELC Simulator Pro reproduit l’environnement de l’examen telc numérique : même déroulement, même navigation, même pression du temps. Et avant cela, une préparation gratuite avec grammaire, expressions utiles et exercices. L’examen est en allemand.",
-  tryFree: "Essayer gratuitement",
-  seePreparation: "Voir la préparation",
-  pricing: "Tarifs",
+  tryDemo: "Essayer la démo gratuite",
+  toDashboard: "Aller à mes examens",
+  seePrices: "Voir les tarifs",
+  demoNote: (credits: number) => `Compte gratuit, ${credits} crédits offerts, sans paiement.`,
+  previewTitle: "L’examen tel que vous le verrez",
+  previewCaption:
+    "Capture réelle de l’examen de démonstration. Comme à l’examen, l’interface est en allemand.",
+  previewAlt:
+    "Écran de l’examen de démonstration : navigation par parties, temps restant, texte de compréhension écrite.",
+  pricesTitle: "Tarifs",
+  perDays: (days: number) => `pour ${days} jours`,
+  creditsIncluded: (credits: number) => `${credits} examens complets (crédits)`,
+  oneOff: "Paiement ponctuel : rien n’est prélevé ensuite.",
+  centerPrice: (price: string) => `Écoles et centres : ${price} par place et par mois.`,
+  choose: "Voir l’offre et payer",
+  paymentTitle: "Paiement",
+  orange: "Orange Money",
+  available: "disponible",
+  mtn: "MTN MoMo",
+  soon: "pas encore disponible",
+  paymentNote: "Vous confirmez le paiement sur votre téléphone.",
+  faqTitle: "Questions fréquentes",
+  faq: (demoCredits: number, days: number, mtnEnabled: boolean) => [
+    {
+      q: "La démo est-elle vraiment gratuite ?",
+      a: `Oui. Créez un compte : vous recevez ${demoCredits} crédits pour l’examen de démonstration, sans paiement.`,
+    },
+    {
+      q: "Qu’est-ce qu’un crédit ?",
+      a: "1 crédit = 1 examen complet, débité au démarrage du chronomètre après votre confirmation. Refaire un examen déjà remis ne coûte aucun crédit (avec un accès valable pour un examen payant).",
+    },
+    {
+      q: "Comment payer ?",
+      a: mtnEnabled
+        ? "Avec Orange Money ou MTN MoMo : saisissez votre numéro puis confirmez sur votre téléphone."
+        : "Avec Orange Money : saisissez votre numéro puis confirmez sur votre téléphone. MTN MoMo n’est pas encore disponible.",
+    },
+    {
+      q: "Est-ce un abonnement automatique ?",
+      a: `Non. Chaque paiement ouvre ${days} jours d’accès, et rien n’est prélevé ensuite.`,
+    },
+    {
+      q: "Puis-je m’entraîner sur un téléphone ?",
+      a: "Oui. Sur un petit écran, il faut faire défiler le menu des parties et les longs textes. Pour l’expression écrite, un ordinateur est plus confortable.",
+    },
+    {
+      q: "La partie écrite est-elle corrigée ?",
+      a: "Elle n’est pas corrigée automatiquement. Les parties à réponses fermées sont corrigées dès la remise.",
+    },
+  ],
+  allQuestions: "Toutes les questions",
+  finalTitle: "Voyez où vous en êtes avant le jour de l’examen.",
+  whatsapp: "Une question ? WhatsApp",
+  whatsappText: "Bonjour, j’ai une question sur TELC Simulator Pro.",
   whyTitle: "Pourquoi c’est comme au vrai examen",
   features: [
     {
@@ -62,9 +113,60 @@ const de: typeof fr = {
   title: "Trainieren Sie unter echten Prüfungsbedingungen.",
   intro:
     "TELC Simulator Pro reproduziert die digitale telc-Prüfungsumgebung: derselbe Ablauf, dieselbe Navigation, derselbe Zeitdruck. Davor: eine freie Vorbereitung mit Grammatik, Redemitteln und Übungen.",
-  tryFree: "Kostenlos testen",
-  seePreparation: "Vorbereitung ansehen",
-  pricing: "Preise",
+  tryDemo: "Demo kostenlos testen",
+  toDashboard: "Zu meinen Prüfungen",
+  seePrices: "Preise ansehen",
+  demoNote: (credits) => `Kostenloses Konto, ${credits} Gratis-Credits, keine Zahlung.`,
+  previewTitle: "So sieht die Prüfung aus",
+  previewCaption:
+    "Echte Aufnahme des Demo-Modelltests. Wie in der Prüfung ist die Oberfläche auf Deutsch.",
+  previewAlt:
+    "Bildschirm des Demo-Modelltests: Navigation nach Teilen, verbleibende Zeit, Lesetext.",
+  pricesTitle: "Preise",
+  perDays: (days) => `für ${days} Tage`,
+  creditsIncluded: (credits) => `${credits} komplette Prüfungen (Credits)`,
+  oneOff: "Einmalige Zahlung: Danach wird nichts abgebucht.",
+  centerPrice: (price) => `Schulen und Zentren: ${price} pro Platz und Monat.`,
+  choose: "Angebot ansehen und bezahlen",
+  paymentTitle: "Bezahlung",
+  orange: "Orange Money",
+  available: "verfügbar",
+  mtn: "MTN MoMo",
+  soon: "noch nicht verfügbar",
+  paymentNote: "Sie bestätigen die Zahlung auf Ihrem Telefon.",
+  faqTitle: "Häufige Fragen",
+  faq: (demoCredits, days, mtnEnabled) => [
+    {
+      q: "Ist die Demo wirklich kostenlos?",
+      a: `Ja. Erstellen Sie ein Konto: Sie erhalten ${demoCredits} Credits für den Demo-Modelltest, ohne Zahlung.`,
+    },
+    {
+      q: "Was ist ein Credit?",
+      a: "1 Credit = 1 komplette Prüfung, abgebucht beim Start der Zeit nach Ihrer Bestätigung. Eine bereits abgegebene Prüfung wiederholen Sie ohne Credit (bei kostenpflichtigen Prüfungen mit gültigem Zugang).",
+    },
+    {
+      q: "Wie bezahle ich?",
+      a: mtnEnabled
+        ? "Mit Orange Money oder MTN MoMo: Nummer eingeben und auf dem Telefon bestätigen."
+        : "Mit Orange Money: Nummer eingeben und auf dem Telefon bestätigen. MTN MoMo ist noch nicht verfügbar.",
+    },
+    {
+      q: "Ist es ein automatisches Abonnement?",
+      a: `Nein. Jede Zahlung öffnet ${days} Tage Zugang, danach wird nichts abgebucht.`,
+    },
+    {
+      q: "Kann ich auf dem Telefon üben?",
+      a: "Ja. Auf kleinen Bildschirmen müssen Sie das Teile-Menü und lange Texte scrollen. Für das Schreiben ist ein Computer bequemer.",
+    },
+    {
+      q: "Wird der Schreibteil korrigiert?",
+      a: "Er wird nicht automatisch korrigiert. Die geschlossenen Aufgaben werden direkt nach der Abgabe ausgewertet.",
+    },
+  ],
+  allQuestions: "Alle Fragen (auf Französisch)",
+  finalTitle: "Sehen Sie vor dem Prüfungstag, wo Sie stehen.",
+  whatsapp: "Fragen? WhatsApp",
+  whatsappText: "Hallo, ich habe eine Frage zu TELC Simulator Pro.",
   whyTitle: "Warum es sich echt anfühlt",
   features: [
     {
