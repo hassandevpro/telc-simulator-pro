@@ -9,14 +9,13 @@ import { LESSONS, TRACKS } from "@/content/vorbereitung";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import type { ProgressMap } from "@/hooks/useVorbereitungProgress";
+import { preparation } from "@/i18n/messages/preparation";
+import { getLocale } from "@/i18n/server";
 
-export const metadata: Metadata = {
-  title: "Vorbereitung — telc B1/B2 lernen",
-  description:
-    "Kostenlose Vorbereitung auf die telc-Prüfung: Prüfungsteile erklärt, " +
-    "Grammatik von B1 bis B2, Redemittel und Wortschatz — mit Übungen und " +
-    "sofortiger Korrektur.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = preparation[await getLocale()];
+  return { title: t.metaTitle, description: t.metaDescription };
+}
 
 /**
  * Catalogue de la Vorbereitung — page PUBLIQUE (aucune authentification).
@@ -24,6 +23,7 @@ export const metadata: Metadata = {
  * client comme état initial ; sinon le client part du LocalStorage.
  */
 export default async function VorbereitungPage() {
+  const t = preparation[await getLocale()];
   const session = await auth();
   const userId = session?.user?.id;
 
@@ -61,35 +61,32 @@ export default async function VorbereitungPage() {
     <div className="space-y-8">
       <header className="space-y-2">
         <h1 className="text-[22px] font-semibold tracking-tight">
-          Vorbereitung
+          {t.title}
         </h1>
         <p className="max-w-2xl text-[14px] leading-relaxed text-muted">
-          Alles, was vor dem ersten Modelltest hilft: das Format jedes
-          Prüfungsteils, die Grammatik von B1 bis B2 und fertige Redemittel für
-          den schriftlichen Ausdruck. Frei zugänglich, ohne Konto.
+          {t.intro}
         </p>
       </header>
 
       <LessonCatalog
         lessons={cards}
-        tracks={TRACKS}
+        tracks={TRACKS.map((track) => ({ ...track, ...t.tracks[track.id] }))}
         authenticated={!!userId}
         initialProgress={initialProgress}
       />
 
       <Card muted className="flex flex-wrap items-center justify-between gap-3 p-4">
         <div>
-          <p className="text-[14px] font-medium">Bereit für den Ernstfall?</p>
+          <p className="text-[14px] font-medium">{t.readyTitle}</p>
           <p className="text-[13px] text-muted">
-            Die Theorie sitzt — jetzt unter Prüfungsbedingungen mit Timer und
-            Auswertung üben.
+            {t.readyText}
           </p>
         </div>
         <Link
           href="/dashboard"
           className="rounded-sm border border-accent bg-accent px-4 py-1.5 text-[13px] font-medium text-white transition-colors duration-100 hover:bg-[#1e40af]"
         >
-          Zum Modelltest
+          {t.toExam}
         </Link>
       </Card>
     </div>

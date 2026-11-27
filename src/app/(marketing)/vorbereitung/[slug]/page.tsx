@@ -11,16 +11,19 @@ import {
 } from "@/content/vorbereitung";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { preparation } from "@/i18n/messages/preparation";
+import { getLocale } from "@/i18n/server";
 
 export async function generateMetadata({
   params,
 }: PageProps<"/vorbereitung/[slug]">): Promise<Metadata> {
   const { slug } = await params;
   const lesson = getLesson(slug);
-  if (!lesson) return { title: "Lektion nicht gefunden" };
+  const t = preparation[await getLocale()];
+  if (!lesson) return { title: t.lessonNotFound };
 
   return {
-    title: `${lesson.title} — Vorbereitung telc ${lesson.levels.join("/")}`,
+    title: t.lessonMetaTitle(lesson.title, lesson.levels.join("/")),
     description: lesson.subtitle,
   };
 }
@@ -37,6 +40,7 @@ export default async function LessonPage({
   const lesson = getLesson(slug);
   if (!lesson) notFound();
 
+  const t = preparation[await getLocale()];
   const track = getTrack(lesson.track);
   const { previous, next } = getLessonNeighbours(slug);
 
@@ -54,31 +58,31 @@ export default async function LessonPage({
     <article className="space-y-8">
       <nav className="text-[12px] text-muted">
         <Link href="/vorbereitung" className="hover:text-foreground">
-          Vorbereitung
+          {t.title}
         </Link>
-        {track ? <span> / {track.label}</span> : null}
+        {track ? <span> / {t.tracks[track.id].label}</span> : null}
       </nav>
 
       <header className="space-y-2 border-b border-border pb-5">
-        <h1 className="text-[22px] font-semibold tracking-tight">
+        <h1 lang="de" className="text-[22px] font-semibold tracking-tight">
           {lesson.title}
         </h1>
-        <p className="text-[14px] text-muted">{lesson.subtitle}</p>
+        <p lang="de" className="text-[14px] text-muted">{lesson.subtitle}</p>
         <p className="flex flex-wrap gap-x-3 text-[12px] text-muted">
-          <span>Niveau {lesson.levels.join(" · ")}</span>
-          <span>{lesson.minutes} Min. Lesezeit</span>
+          <span>{t.level} {lesson.levels.join(" · ")}</span>
+          <span>{t.readingTime(lesson.minutes)}</span>
           {lesson.exercises.length > 0 ? (
             <span>
-              {lesson.exercises.length} Übungen · {lessonMaxScore(lesson)} Items
+              {t.exercisesCount(lesson.exercises.length)} · {t.items(lessonMaxScore(lesson))}
             </span>
           ) : null}
         </p>
       </header>
 
       {lesson.sections.map((section) => (
-        <section key={section.id} className="space-y-3">
+        <section key={section.id} lang="de" className="space-y-3">
           <h2 className="text-[15px] font-semibold">{section.title}</h2>
-          <LessonBlocks blocks={section.blocks} />
+          <LessonBlocks blocks={section.blocks} labels={{ tip: t.tip, pitfall: t.pitfall }} />
         </section>
       ))}
 
@@ -97,7 +101,7 @@ export default async function LessonPage({
         }
       />
 
-      <nav className="flex items-center justify-between gap-3 border-t border-border pt-4 text-[13px]">
+      <nav lang="de" className="flex items-center justify-between gap-3 border-t border-border pt-4 text-[13px]">
         {previous ? (
           <Link
             href={`/vorbereitung/${previous.slug}`}

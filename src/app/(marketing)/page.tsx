@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Button, Card } from "@/components/ui";
 import { LESSONS, TRACKS } from "@/content/vorbereitung";
 import { landing } from "@/i18n/messages/landing";
+import { preparation } from "@/i18n/messages/preparation";
 import { getLocale } from "@/i18n/server";
 
 /**
@@ -16,7 +17,9 @@ const EXERCISE_COUNT = LESSONS.reduce(
 
 /** Landing — même langage visuel que le simulateur : sobre, dense, sans effets. */
 export default async function LandingPage() {
-  const t = landing[await getLocale()];
+  const locale = await getLocale();
+  const t = landing[locale];
+  const tracks = preparation[locale].tracks;
   return (
     <div className="space-y-12">
       <section className="border-b border-border pb-10 pt-4">
@@ -74,9 +77,9 @@ export default async function LandingPage() {
           {TRACKS.map((track) => (
             <Link key={track.id} href="/vorbereitung" className="block">
               <Card className="h-full p-4 transition-colors duration-100 hover:bg-surface">
-                <h3 lang="de" className="text-[14px] font-semibold">{track.label}</h3>
-                <p lang="de" className="mt-1.5 text-[13px] leading-relaxed text-muted">
-                  {track.description}
+                <h3 className="text-[14px] font-semibold">{tracks[track.id].label}</h3>
+                <p className="mt-1.5 text-[13px] leading-relaxed text-muted">
+                  {tracks[track.id].description}
                 </p>
                 <p className="mt-2.5 text-[12px] text-muted">
                   {t.lessons(LESSONS.filter((lesson) => lesson.track === track.id).length)}

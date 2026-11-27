@@ -8,6 +8,8 @@ import {
   type LessonProgressEntry,
 } from "@/hooks/useVorbereitungProgress";
 import { ExerciseRunner } from "./ExerciseRunner";
+import { useLocale } from "@/i18n/LocaleProvider";
+import { preparation } from "@/i18n/messages/preparation";
 
 /**
  * Partie interactive d'une leçon : exercices corrigés + marquage « erledigt ».
@@ -25,6 +27,7 @@ export function LessonInteractive({
   authenticated: boolean;
   initialEntry?: LessonProgressEntry;
 }) {
+  const t = preparation[useLocale()];
   const { progress, save } = useVorbereitungProgress(
     authenticated,
     initialEntry ? { [slug]: initialEntry } : {},
@@ -37,7 +40,7 @@ export function LessonInteractive({
     <div className="space-y-8">
       {exercises.length > 0 ? (
         <section>
-          <h2 className="mb-3 text-[15px] font-semibold">Übungen</h2>
+          <h2 className="mb-3 text-[15px] font-semibold">{t.exercises}</h2>
           <ExerciseRunner
             exercises={exercises}
             onScored={(score, maxScore) => save(slug, { score, maxScore })}
@@ -48,25 +51,23 @@ export function LessonInteractive({
       <Card muted className="flex flex-wrap items-center justify-between gap-3 p-4">
         <div>
           <p className="text-[14px] font-medium">
-            {completed ? "Als erledigt markiert" : "Diese Lektion abschließen"}
+            {completed ? t.markedDone : t.finish}
           </p>
           <p className="text-[12px] text-muted">
-            {authenticated
-              ? "Dein Fortschritt wird deinem Konto gespeichert."
-              : "Dein Fortschritt wird nur in diesem Browser gespeichert — melde dich an, um ihn zu behalten."}
+            {authenticated ? t.savedAccount : t.savedBrowser}
           </p>
         </div>
         <div className="flex items-center gap-2">
           {!authenticated ? (
             <Link href="/login" className="text-[13px] text-muted hover:text-foreground">
-              Anmelden
+              {t.login}
             </Link>
           ) : null}
           <Button
             variant={completed ? "secondary" : "primary"}
             onClick={() => save(slug, { completed: !completed })}
           >
-            {completed ? "Markierung entfernen" : "Als erledigt markieren"}
+            {completed ? t.unmark : t.mark}
           </Button>
         </div>
       </Card>

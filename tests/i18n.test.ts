@@ -10,6 +10,7 @@ import { center } from "@/i18n/messages/center";
 import { common } from "@/i18n/messages/common";
 import { email } from "@/i18n/messages/email";
 import { landing } from "@/i18n/messages/landing";
+import { preparation } from "@/i18n/messages/preparation";
 import { pricing } from "@/i18n/messages/pricing";
 
 const request = (cookie?: string, body: unknown = {}) =>
@@ -40,7 +41,7 @@ function shape(value: unknown, path: string): string[] {
 }
 
 test("les deux langues ont exactement les mêmes textes", () => {
-  for (const [name, dictionary] of Object.entries({ account, auth, center, common, email, landing, pricing })) {
+  for (const [name, dictionary] of Object.entries({ account, auth, center, common, email, landing, preparation, pricing })) {
     assert.deepEqual(shape(dictionary.de, name), shape(dictionary.fr, name), name);
   }
 });

@@ -9,6 +9,8 @@ import {
   type ProgressMap,
 } from "@/hooks/useVorbereitungProgress";
 import type { Level } from "@/types/exam";
+import { useLocale } from "@/i18n/LocaleProvider";
+import { preparation } from "@/i18n/messages/preparation";
 
 /** Vue allégée d'une leçon — le contenu complet reste sur le serveur. */
 export interface LessonCard {
@@ -22,7 +24,7 @@ export interface LessonCard {
 }
 
 const LEVEL_FILTERS: { id: "ALLE" | Level; label: string }[] = [
-  { id: "ALLE", label: "Alle" },
+  { id: "ALLE", label: "" }, // libellé traduit
   { id: "B1", label: "B1" },
   { id: "B2", label: "B2" },
 ];
@@ -38,6 +40,7 @@ export function LessonCatalog({
   authenticated: boolean;
   initialProgress: ProgressMap;
 }) {
+  const t = preparation[useLocale()];
   const [level, setLevel] = useState<"ALLE" | Level>("ALLE");
   const { progress } = useVorbereitungProgress(authenticated, initialProgress);
 
@@ -50,7 +53,7 @@ export function LessonCatalog({
     <div className="space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-1.5">
-          <span className="text-[13px] text-muted">Niveau</span>
+          <span className="text-[13px] text-muted">{t.level}</span>
           {LEVEL_FILTERS.map((filter) => (
             <button
               key={filter.id}
@@ -64,14 +67,14 @@ export function LessonCatalog({
                   : "border-border text-muted hover:text-foreground")
               }
             >
-              {filter.label}
+              {filter.id === "ALLE" ? t.allLevels : filter.label}
             </button>
           ))}
         </div>
 
         <div className="flex items-center gap-2.5">
           <span className="text-[12px] text-muted">
-            {done.length} von {visible.length} Lektionen erledigt
+            {t.doneCount(done.length, visible.length)}
           </span>
           <div className="w-32">
             <ProgressBar
@@ -104,27 +107,27 @@ export function LessonCatalog({
                   >
                     <Card className="h-full p-4 transition-colors duration-100 hover:bg-surface">
                       <div className="flex items-start justify-between gap-3">
-                        <h3 className="text-[14px] font-medium">
+                        <h3 lang="de" className="text-[14px] font-medium">
                           {lesson.title}
                         </h3>
                         {entry?.completed ? (
                           <span className="shrink-0 text-[12px] text-[#15803d]">
-                            erledigt
+                            {t.done}
                           </span>
                         ) : null}
                       </div>
-                      <p className="mt-1 text-[13px] text-muted">
+                      <p lang="de" className="mt-1 text-[13px] text-muted">
                         {lesson.subtitle}
                       </p>
                       <p className="mt-2.5 flex flex-wrap gap-x-3 gap-y-1 text-[12px] text-muted">
                         <span>{lesson.levels.join(" · ")}</span>
-                        <span>{lesson.minutes} Min.</span>
+                        <span>{t.minutes(lesson.minutes)}</span>
                         {lesson.exerciseCount > 0 ? (
-                          <span>{lesson.exerciseCount} Übungen</span>
+                          <span>{t.exercisesCount(lesson.exerciseCount)}</span>
                         ) : null}
                         {entry?.score != null && entry.maxScore ? (
                           <span>
-                            Letztes Ergebnis: {entry.score}/{entry.maxScore}
+                            {t.lastScore(entry.score, entry.maxScore)}
                           </span>
                         ) : null}
                       </p>

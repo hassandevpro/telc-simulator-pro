@@ -6,17 +6,23 @@ import type { LessonBlock } from "@/content/vorbereitung";
  * QuestionRenderer dispatche sur le type de question. Composant serveur :
  * aucune interactivité, donc aucun JavaScript envoyé au client.
  */
-export function LessonBlocks({ blocks }: { blocks: LessonBlock[] }) {
+/** Titres des encadrés, dans la langue du visiteur. */
+interface BoxLabels {
+  tip: string;
+  pitfall: string;
+}
+
+export function LessonBlocks({ blocks, labels }: { blocks: LessonBlock[]; labels: BoxLabels }) {
   return (
     <div className="space-y-4">
       {blocks.map((block, index) => (
-        <BlockRenderer key={index} block={block} />
+        <BlockRenderer key={index} block={block} labels={labels} />
       ))}
     </div>
   );
 }
 
-function BlockRenderer({ block }: { block: LessonBlock }) {
+function BlockRenderer({ block, labels }: { block: LessonBlock; labels: BoxLabels }) {
   switch (block.kind) {
     case "text":
       return (
@@ -100,7 +106,7 @@ function BlockRenderer({ block }: { block: LessonBlock }) {
       return (
         <Card className="border-l-2 border-l-accent p-3">
           <p className="mb-1 text-[12px] font-semibold uppercase tracking-wide text-muted">
-            Tipp
+            {labels.tip}
           </p>
           <p className="text-[14px] leading-relaxed">{block.body}</p>
         </Card>
@@ -110,7 +116,7 @@ function BlockRenderer({ block }: { block: LessonBlock }) {
       return (
         <Card className="border-l-2 border-l-danger p-3">
           <p className="mb-1 text-[12px] font-semibold uppercase tracking-wide text-muted">
-            Typischer Fehler
+            {labels.pitfall}
           </p>
           <p className="text-[14px] leading-relaxed">{block.body}</p>
         </Card>

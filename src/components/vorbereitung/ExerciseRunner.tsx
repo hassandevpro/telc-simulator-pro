@@ -8,6 +8,8 @@ import {
   type ClozeExercise,
   type Exercise,
 } from "@/content/vorbereitung";
+import { useLocale } from "@/i18n/LocaleProvider";
+import { preparation } from "@/i18n/messages/preparation";
 
 /**
  * Exercices d'entraînement de la Vorbereitung.
@@ -30,6 +32,7 @@ export interface ExerciseRunnerProps {
 }
 
 export function ExerciseRunner({ exercises, onScored }: ExerciseRunnerProps) {
+  const t = preparation[useLocale()];
   const [answers, setAnswers] = useState<AnswerMap>({});
   const [checked, setChecked] = useState(false);
 
@@ -100,17 +103,17 @@ export function ExerciseRunner({ exercises, onScored }: ExerciseRunnerProps) {
               <span className="font-semibold">
                 {score} / {maxScore}
               </span>{" "}
-              <span className="text-muted">richtig</span>
+              <span className="text-muted">{t.correct}</span>
             </p>
-            <Button onClick={reset}>Noch einmal</Button>
+            <Button onClick={reset}>{t.again}</Button>
           </>
         ) : (
           <>
             <Button variant="primary" onClick={check} disabled={answeredCount === 0}>
-              Antworten prüfen
+              {t.check}
             </Button>
             <span className="text-[12px] text-muted">
-              {answeredCount} von {maxScore} beantwortet
+              {t.answered(answeredCount, maxScore)}
             </span>
           </>
         )}
@@ -139,9 +142,9 @@ function ChoiceItem({
       <fieldset disabled={checked}>
         <legend className="flex gap-3 text-[14px] font-medium">
           <span className="font-semibold">{number}</span>
-          <span>{exercise.question}</span>
+          <span lang="de">{exercise.question}</span>
         </legend>
-        <div className="mt-2.5 space-y-1.5 pl-6">
+        <div lang="de" className="mt-2.5 space-y-1.5 pl-6">
           {exercise.options.map((option) => (
             <label
               key={option.id}
@@ -192,12 +195,6 @@ const VERDICT_TONE: Record<Verdict, string> = {
   empty: "text-muted",
 };
 
-const VERDICT_LABEL: Record<Verdict, string> = {
-  correct: "Richtig",
-  wrong: "Falsch",
-  empty: "Nicht beantwortet",
-};
-
 /** Couleur d'une option après correction : verte si juste, rouge si choisie à tort. */
 function optionTone(
   checked: boolean,
@@ -229,6 +226,7 @@ function ClozeItem({
   onChange: (key: string, value: string) => void;
 }) {
   // Le texte est découpé une seule fois : segments littéraux et lacunes.
+  const t = preparation[useLocale()];
   const segments = useMemo(() => {
     const parts: ({ text: string } | { gapIndex: number })[] = [];
     let lastIndex = 0;
@@ -250,10 +248,10 @@ function ClozeItem({
     <Card className="p-4">
       <p className="flex gap-3 text-[14px] font-medium">
         <span className="font-semibold">{number}</span>
-        <span>{exercise.question}</span>
+        <span lang="de">{exercise.question}</span>
       </p>
 
-      <p className="mt-3 whitespace-pre-line text-[14px] leading-loose">
+      <p lang="de" className="mt-3 whitespace-pre-line text-[14px] leading-loose">
         {segments.map((segment, index) => {
           if ("text" in segment) return <span key={index}>{segment.text}</span>;
 
@@ -282,7 +280,7 @@ function ClozeItem({
           return (
             <Select
               key={index}
-              aria-label={`Lücke ${gap.index}`}
+              aria-label={t.gap(gap.index)}
               value={value}
               onChange={(event) => onChange(key, event.target.value)}
               placeholder={`(${gap.index})`}
@@ -307,13 +305,11 @@ function ClozeItem({
                 <p className="font-medium">
                   <span className="text-muted">({gap.index}) </span>
                   <span className={VERDICT_TONE[verdict]}>
-                    {VERDICT_LABEL[verdict]}
-                    {verdict === "correct"
-                      ? ` — ${solution}`
-                      : ` — richtig ist: ${solution}`}
+                    {t.verdict[verdict]}
+                    {verdict === "correct" ? ` — ${solution}` : t.solution(solution ?? "")}
                   </span>
                 </p>
-                <p className="text-muted">{gap.explanation}</p>
+                <p lang="de" className="text-muted">{gap.explanation}</p>
               </div>
             );
           })}
@@ -330,12 +326,13 @@ function Feedback({
   verdict: Verdict;
   explanation: string;
 }) {
+  const t = preparation[useLocale()];
   return (
     <div className="mt-3 border-t border-border pt-3 text-[13px]">
       <p className={`font-medium ${VERDICT_TONE[verdict]}`}>
-        {VERDICT_LABEL[verdict]}
+        {t.verdict[verdict]}
       </p>
-      <p className="mt-0.5 text-muted">{explanation}</p>
+      <p lang="de" className="mt-0.5 text-muted">{explanation}</p>
     </div>
   );
 }
