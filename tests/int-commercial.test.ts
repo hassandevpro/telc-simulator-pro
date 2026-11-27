@@ -104,6 +104,8 @@ after(async () => {
 beforeEach(async () => {
   if (integrationSkip) return;
   await resetDatabase(db);
+  // Compteurs de tentatives de paiement remis à zéro entre les tests.
+  (await import("@/lib/rate-limit")).resetRateLimits();
   await db.$executeRawUnsafe('TRUNCATE "CreditAdjustment"');
   auth.user = null;
   outbound.stripe.length = 0;

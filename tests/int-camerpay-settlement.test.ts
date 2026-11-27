@@ -272,3 +272,16 @@ test("tâche planifiée : active, marque les échecs et ignore les paiements tro
   assert.equal(await statusOf("rate"), "FAILED");
   assert.equal(await statusOf("vieux"), "PENDING");
 });
+
+test("initiation : au plus 10 tentatives de paiement par compte et par quart d'heure", { skip: integrationSkip }, async () => {
+  const initiate = (await import("@/app/api/payments/camerpay/route")).POST;
+  await createUser(db, { id: "insistant" });
+  auth.id = "insistant";
+  // Plan invalide : le refus de débit doit tomber sans rien envoyer à CamerPay.
+  const statuses: number[] = [];
+  for (let index = 0; index < 11; index += 1) {
+    statuses.push((await initiate(jsonRequest("/api/payments/camerpay", "POST", { plan: "X" }))).status);
+  }
+  assert.deepEqual(statuses, [...Array(10).fill(400), 429]);
+  assert.equal(statusCalls, 0);
+});

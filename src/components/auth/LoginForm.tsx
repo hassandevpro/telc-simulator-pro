@@ -30,6 +30,7 @@ export function LoginForm() {
 
   const verifyState = searchParams.get("verify");
   const loginError = searchParams.get("error");
+  const passwordWasReset = searchParams.get("reset") === "success";
 
   const {
     register,
@@ -77,6 +78,11 @@ export function LoginForm() {
     <Card className="w-full max-w-sm p-6">
       <h1 className="text-base font-semibold">Anmelden</h1>
 
+      {passwordWasReset ? (
+        <p lang="fr" role="status" className="mt-3 rounded-sm border border-border bg-surface px-3 py-2 text-[12px] text-foreground">
+          Mot de passe modifié. Connectez-vous avec le nouveau.
+        </p>
+      ) : null}
       {verifyState === "success" ? (
         <p className="mt-3 rounded-sm border border-border bg-surface px-3 py-2 text-[12px] text-foreground">
           E-Mail bestätigt. Sie können sich jetzt anmelden.
@@ -135,6 +141,15 @@ export function LoginForm() {
             className={inputClass}
             {...register("password")}
           />
+          <p className="mt-1 text-right">
+            <Link
+              href="/forgot-password"
+              lang="fr"
+              className="inline-block py-1 text-[12px] text-accent underline underline-offset-2"
+            >
+              Mot de passe oublié ?
+            </Link>
+          </p>
           {errors.password ? (
             <p className="mt-1 text-[12px] text-danger">
               {errors.password.message}

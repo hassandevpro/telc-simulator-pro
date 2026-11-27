@@ -5,8 +5,9 @@ import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { db } from "./db";
 import { authConfig } from "./auth.config";
-import { decideGoogleSignIn, refreshRoleToken } from "./auth-policy";
-import { clientIp, rateLimit } from "./rate-limit";
+import { decideGoogleSignIn, passwordFingerprint, refreshRoleToken } from "./auth-policy";
+import { clientIp } from "./rate-limit";
+import { enforceRateLimit } from "./rate-limit-shared";
 
 const credentialsSchema = z.object({
   email: z.email(),
@@ -46,10 +47,12 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         // Anti force brute : 10 essais / 15 min par adresse, 30 par IP.
         const email = parsed.data.email.toLowerCase();
         const ip = request instanceof Request ? clientIp(request) : "unknown";
-        if (
-          !rateLimit(`login:email:${email}`, 10, 15 * 60_000).allowed ||
-          !rateLimit(`login:ip:${ip}`, 30, 15 * 60_000).allowed
-        ) {
+        // L'IP d'abord : une adresse IP déjà bloquée ne consomme plus le
+        // quota des comptes qu'elle vise.
+        if (!(await enforceRateLimit(`login:ip:${ip}`, 30, 15 * 60_000)).allowed) {
+          return null;
+        }
+        if (!(await enforceRateLimit(`login:email:${email}`, 10, 15 * 60_000)).allowed) {
           return null;
         }
 
@@ -88,6 +91,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           name: user.name,
           role: user.role,
           plan: user.plan,
+          pv: passwordFingerprint(user.passwordHash),
         };
       },
     }),
@@ -140,6 +144,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       user.id = dbUser.id;
       user.role = dbUser.role;
       user.plan = dbUser.plan;
+      (user as { pv?: string }).pv = passwordFingerprint(dbUser.passwordHash);
       return true;
     },
     /**
@@ -153,11 +158,15 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         if (user.id) token.sub = user.id;
         if ("role" in user) token.role = user.role;
         if ("plan" in user) token.plan = (user as { plan?: string }).plan;
+        token.pv = (user as { pv?: string }).pv;
         token.checkedAt = Date.now();
         return token;
       }
       return refreshRoleToken(token, (id) =>
-        db.user.findUnique({ where: { id }, select: { role: true, plan: true } }),
+        db.user.findUnique({
+          where: { id },
+          select: { role: true, plan: true, passwordHash: true },
+        }),
       );
     },
   },

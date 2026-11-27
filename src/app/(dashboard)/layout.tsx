@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { creditBalanceFor } from "@/lib/center-seats";
 import { db } from "@/lib/db";
@@ -16,6 +17,9 @@ export default async function DashboardLayout({
   const session = await auth();
   const role = session?.user?.role;
   const userId = session?.user?.id;
+  // Le proxy ne lit que le cookie : une session fermée côté serveur (mot de
+  // passe changé, compte supprimé) est renvoyée ici vers la connexion.
+  if (!userId) redirect("/login");
 
   // Un acheteur self-service devient CENTER_ADMIN, mais son JWT ne le
   // reflète qu'à la reconnexion : on affiche « Mein Zentrum » dès qu'il

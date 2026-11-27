@@ -4,7 +4,8 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { sendVerificationEmail } from "@/lib/email";
 import { createVerificationToken } from "@/lib/verification";
-import { clientIp, rateLimit } from "@/lib/rate-limit";
+import { clientIp } from "@/lib/rate-limit";
+import { enforceRateLimit } from "@/lib/rate-limit-shared";
 
 const registerSchema = z.object({
   name: z.string().min(2).max(100),
@@ -21,9 +22,9 @@ const registerSchema = z.object({
 
 /** Inscription candidat : validation Zod, unicité e-mail, hash bcrypt. */
 export async function POST(request: Request) {
-  // Anti-abus : 5 inscriptions / heure / IP (limiteur en mémoire, cf.
-  // lib/rate-limit.ts pour sa portée).
-  const limited = rateLimit(`register:ip:${clientIp(request)}`, 5, 60 * 60_000);
+  // Anti-abus : 5 inscriptions / heure / IP (compteur partagé, cf.
+  // lib/rate-limit-shared.ts).
+  const limited = await enforceRateLimit(`register:ip:${clientIp(request)}`, 5, 60 * 60_000);
   if (!limited.allowed) {
     return NextResponse.json(
       { error: "Zu viele Versuche. Bitte später erneut versuchen." },

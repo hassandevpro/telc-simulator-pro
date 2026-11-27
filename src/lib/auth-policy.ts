@@ -2,6 +2,7 @@
  * Règles d'authentification, sans NextAuth ni Prisma — testables telles
  * quelles. lib/auth.ts les applique.
  */
+import { createHash } from "node:crypto";
 
 /* ─────────────────────────── Liaison Google ──────────────────────────── */
 
@@ -52,17 +53,29 @@ export function decideGoogleSignIn(
  */
 export const ROLE_REFRESH_MS = 60_000;
 
+/**
+ * Empreinte courte du mot de passe EN VIGUEUR, gardée dans le JWT (chiffré).
+ * Si elle ne correspond plus, le mot de passe a changé : la session ouverte
+ * avec l'ancien est fermée (cas d'un compte pris par un tiers puis récupéré).
+ */
+export function passwordFingerprint(passwordHash: string | null): string {
+  return createHash("sha256").update(`pv:${passwordHash ?? ""}`).digest("hex").slice(0, 16);
+}
+
 export interface RoleToken {
   sub?: string;
   role?: string;
   plan?: string;
+  pv?: string;
   checkedAt?: number;
   [key: string]: unknown;
 }
 
 export async function refreshRoleToken<T extends RoleToken>(
   token: T,
-  loadUser: (id: string) => Promise<{ role: string; plan: string } | null>,
+  loadUser: (
+    id: string,
+  ) => Promise<{ role: string; plan: string; passwordHash?: string | null } | null>,
   now: number = Date.now(),
 ): Promise<T | null> {
   if (!token.sub) return null;
@@ -72,5 +85,11 @@ export async function refreshRoleToken<T extends RoleToken>(
   const fresh = await loadUser(token.sub);
   // Compte supprimé : la session est invalidée (cookie effacé).
   if (!fresh) return null;
-  return { ...token, role: fresh.role, plan: fresh.plan, checkedAt: now };
+  const refreshed = { ...token, role: fresh.role, plan: fresh.plan, checkedAt: now };
+  if (fresh.passwordHash === undefined) return refreshed;
+  const pv = passwordFingerprint(fresh.passwordHash);
+  // Les jetons émis avant cette règle n'ont pas d'empreinte : ils sont
+  // acceptés et la reçoivent maintenant.
+  if (token.pv && token.pv !== pv) return null;
+  return { ...refreshed, pv };
 }

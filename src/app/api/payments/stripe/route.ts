@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
+import { paymentRateLimit } from "@/lib/payments/rate-limit";
 import { db } from "@/lib/db";
 import { getPlanPrice } from "@/config/pricing";
 import { guardPlanPurchase } from "@/lib/plan-purchase";
@@ -19,6 +20,8 @@ export async function POST(request: Request) {
   if (!user?.id || !user.email) {
     return NextResponse.json({ error: "Nicht angemeldet." }, { status: 401 });
   }
+  const limited = await paymentRateLimit(user.id, "Trop de tentatives de paiement. Patientez quelques minutes avant de réessayer.");
+  if (limited) return limited;
 
   const parsed = schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {

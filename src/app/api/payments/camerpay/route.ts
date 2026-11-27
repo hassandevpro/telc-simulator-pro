@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
+import { paymentRateLimit } from "@/lib/payments/rate-limit";
 import { db } from "@/lib/db";
 import { CENTER_SEAT_PRICE, getPlanPrice } from "@/config/pricing";
 import { prepareCenterPurchase, quoteErrorResponse } from "@/lib/center-purchase";
@@ -68,6 +69,8 @@ export async function POST(request: Request) {
   if (!user?.id || !user.email) {
     return NextResponse.json({ error: "Non connecté." }, { status: 401 });
   }
+  const limited = await paymentRateLimit(user.id, "Trop de tentatives de paiement. Patientez quelques minutes avant de réessayer.");
+  if (limited) return limited;
 
   const parsed = schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {

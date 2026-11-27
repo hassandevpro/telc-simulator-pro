@@ -95,3 +95,25 @@ export async function sendPaymentReceiptEmail(
     text: ["Paiement confirmé. Merci, votre accès est actif.", "", ...lines].join("\n"),
   });
 }
+
+/** Lien de réinitialisation du mot de passe, en français. */
+export async function sendPasswordResetEmail(to: string, resetUrl: string): Promise<void> {
+  const intro =
+    "Vous avez demandé à changer votre mot de passe. Ce lien est valable 30 minutes et ne fonctionne qu'une fois.";
+  const ignore =
+    "Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail : votre mot de passe ne change pas.";
+  await send({
+    to,
+    subject: "Réinitialiser votre mot de passe – TELC Simulator Pro",
+    html: `
+  <div style="font-family:system-ui,-apple-system,Segoe UI,sans-serif;max-width:520px;margin:0 auto;color:#111">
+    <h2 style="font-size:18px">Nouveau mot de passe</h2>
+    <p style="font-size:14px;line-height:1.5;color:#333">${intro}</p>
+    <p style="margin:24px 0">
+      <a href="${resetUrl}" style="background:#111;color:#fff;text-decoration:none;padding:10px 18px;border-radius:6px;font-size:14px;display:inline-block">Choisir un nouveau mot de passe</a>
+    </p>
+    <p style="font-size:12px;color:#777">${ignore}<br>Si le bouton ne fonctionne pas, copiez ce lien :<br>${resetUrl}</p>
+  </div>`,
+    text: `${intro}\n\n${resetUrl}\n\n${ignore}`,
+  });
+}
