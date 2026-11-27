@@ -25,7 +25,7 @@ un staging relié à la production détruirait de vraies données.
 | Flutterwave | Clés **test** | Clés *live* |
 | CamerPay | Compte / jeton **sandbox** | Compte réel |
 | Google OAuth | Client OAuth dédié (ou URI de redirection ajoutée) | — |
-| E-mail | Aucune clé Resend (liens lus dans les journaux) | Envoyer à de vrais candidats |
+| E-mail | Clé Resend de test, envoi à vos seules adresses | Envoyer à de vrais candidats |
 
 ---
 
@@ -118,8 +118,10 @@ Interface : <https://vercel.com/dashboard>.
    | `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET` | client OAuth de staging (optionnel) |
    | `CAMERPAY_WEBHOOK_TRACE` | `1` **temporairement** (staging seulement) |
 
-   Laisser **vides** : `RESEND_API_KEY` (les liens de vérification sont alors
-   écrits dans les journaux Vercel), `ELEVENLABS_API_KEY` (sauf test de génération).
+   Laisser **vide** `ELEVENLABS_API_KEY` (sauf test de génération). Sans
+   `RESEND_API_KEY`, aucun e-mail ne part, et un déploiement Vercel n'écrit plus
+   les liens dans ses journaux : pour tester la vérification ou le mot de passe,
+   configurez Resend ou lancez l'application en local (`npm run dev`).
 3. **Settings → Git → Production Branch** : mettre `claude/admiring-allen-adkm5h`
    (ou une branche `staging` que vous créez). Ainsi le projet de staging ne se
    déploie que depuis cette branche.
@@ -164,7 +166,7 @@ Après avoir ajouté ces variables : **Redeploy** le projet de staging.
 ```bash
 DATABASE_URL='<session pooler staging>' npx prisma migrate deploy
 ```
-Cinq migrations s'appliquent (`0_init` … `20261014090000_deferred_seat_credits`).
+Sept migrations s'appliquent (`0_init` … `20261014090000_deferred_seat_credits`).
 
 **Option réaliste (recommandée) : tester la migration sur une COPIE de la production.**
 C'est ce qui prouve que vos données réelles sont reprises sans perte de droits.
@@ -218,7 +220,7 @@ update "User" set plan = 'PREMIUM', "planExpiresAt" = null, credits = 5 where em
 
 Générer un examen avec audio depuis `/admin/exams` (ou importer la démo), publier,
 et téléverser un vrai fichier audio d'au moins 3 minutes sur un Teil Hören.
-Les liens de vérification d'e-mail (sans Resend) sont dans *Vercel → Logs*.
+Les liens de vérification d'e-mail arrivent par Resend (voir étape 2).
 
 ---
 

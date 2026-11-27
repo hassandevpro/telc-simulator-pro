@@ -3,6 +3,10 @@ import bcrypt from "bcryptjs";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client";
 import { TELC_B2 } from "../src/config/exam-structure";
+import { assertSeedTarget } from "./seed-guard";
+
+// Avant toute connexion : jamais de comptes de démonstration sur une base distante.
+assertSeedTarget(process.env.DATABASE_URL);
 
 /**
  * Seed de démonstration.

@@ -10,6 +10,9 @@ import { signIn } from "next-auth/react";
 import { Button, Card } from "@/components/ui";
 import { GoogleButton } from "./GoogleButton";
 
+// La politique de sécurité interdit eval : Zod ne tente pas de le détecter.
+z.config({ jitless: true });
+
 const registerFormSchema = z
   .object({
     name: z.string().min(2, "Bitte Ihren Namen angeben."),

@@ -362,17 +362,18 @@ reproductible de façon déterministe.
    « une écoute » non imposable techniquement (section 2.5).
 2. **Bucket encore public** tant que la section 2.2 n'est pas faite : le correctif
    audio n'est complet qu'ensuite. Ne rien conclure avant d'avoir lancé `check:audio`.
-3. **Limitation de débit en mémoire** (`src/lib/rate-limit.ts`) : par instance
-   serverless, non globale. Pour une limite réelle, brancher un stockage partagé.
-4. **Pas de réinitialisation de mot de passe** : la victime d'une adresse usurpée ne
-   peut pas récupérer son compte seule ; un administrateur doit le supprimer.
+3. **Limitation de débit** (`src/lib/rate-limit-shared.ts`) : partagée via
+   Upstash **s'il est configuré** ; sans lui, ou en cas de panne, repli sur un
+   compteur propre à chaque instance. Upstash n'a été testé que simulé.
+4. **Réinitialisation du mot de passe** : disponible, mais dépend de Resend ;
+   l'envoi réel reste à vérifier (MISE-EN-PRODUCTION.md §7).
 5. **Paiements** : relances Flutterwave, contrat CamerPay et secrets de webhook non
    vérifiables ici (section 5).
 6. **Onglets ouverts pendant le déploiement** : un candidat avec l'ancien JavaScript
    verra un échec à la remise jusqu'au rechargement (réponses conservées en base).
    Ne pas déployer pendant un examen organisé par un centre.
-7. **`src/lib/email.ts`** journalise le lien de vérification (jeton compris) quand
-   `RESEND_API_KEY` est absente : jamais en production.
+7. **E-mails sans Resend** : le contenu (liens à jeton compris) n'est journalisé
+   que hors production.
 8. **Stripe** : la ligne `Payment` est créée *après* la session Checkout. Si la base
    échoue entre les deux, un paiement peut rester sans trace (rare, antérieur à ces
    sprints).
