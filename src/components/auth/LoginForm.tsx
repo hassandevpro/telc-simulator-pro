@@ -9,16 +9,19 @@ import { z } from "zod";
 import { signIn } from "next-auth/react";
 import { Button, Card } from "@/components/ui";
 import { GoogleButton } from "./GoogleButton";
+import { useLocale } from "@/i18n/LocaleProvider";
+import { auth } from "@/i18n/messages/auth";
 
 // La politique de sécurité interdit eval : Zod ne tente pas de le détecter.
 z.config({ jitless: true });
 
-const loginSchema = z.object({
-  email: z.email("Bitte eine gültige E-Mail-Adresse angeben."),
-  password: z.string().min(1, "Bitte das Passwort angeben."),
-});
+const loginSchema = (t: (typeof auth)["fr"]["validation"]) =>
+  z.object({
+    email: z.email(t.email),
+    password: z.string().min(1, t.passwordRequired),
+  });
 
-type LoginValues = z.infer<typeof loginSchema>;
+type LoginValues = z.infer<ReturnType<typeof loginSchema>>;
 
 const inputClass =
   "mt-1 w-full border border-border bg-background px-2.5 py-1.5 text-[13px] " +
@@ -27,6 +30,7 @@ const inputClass =
 /** Formulaire de connexion — NextAuth Credentials, sans redirection dure. */
 export function LoginForm() {
   const router = useRouter();
+  const t = auth[useLocale()];
   const searchParams = useSearchParams();
   const [authError, setAuthError] = useState<string | null>(null);
   const [resendInfo, setResendInfo] = useState<string | null>(null);
@@ -40,7 +44,7 @@ export function LoginForm() {
     handleSubmit,
     getValues,
     formState: { errors, isSubmitting },
-  } = useForm<LoginValues>({ resolver: zodResolver(loginSchema) });
+  } = useForm<LoginValues>({ resolver: zodResolver(loginSchema(t.validation)) });
 
   const onSubmit = async (values: LoginValues) => {
     setAuthError(null);
@@ -51,9 +55,7 @@ export function LoginForm() {
       redirect: false,
     });
     if (result?.error) {
-      setAuthError(
-        "Anmeldung fehlgeschlagen. E-Mail/Passwort falsch — oder E-Mail noch nicht bestätigt.",
-      );
+      setAuthError(t.login.failed);
       return;
     }
     router.push(searchParams.get("callbackUrl") ?? "/dashboard");
@@ -64,7 +66,7 @@ export function LoginForm() {
     setResendInfo(null);
     const email = getValues("email");
     if (!email) {
-      setResendInfo("Bitte zuerst Ihre E-Mail-Adresse eingeben.");
+      setResendInfo(t.login.resendNeedsEmail);
       return;
     }
     await fetch("/api/auth/verify/resend", {
@@ -72,43 +74,36 @@ export function LoginForm() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email }),
     });
-    setResendInfo(
-      "Falls ein Konto existiert und noch nicht bestätigt ist, wurde eine E-Mail gesendet.",
-    );
+    setResendInfo(t.login.resent);
   };
 
   return (
     <Card className="w-full max-w-sm p-6">
-      <h1 className="text-base font-semibold">Anmelden</h1>
+      <h1 className="text-base font-semibold">{t.login.title}</h1>
 
       {passwordWasReset ? (
-        <p lang="fr" role="status" className="mt-3 rounded-sm border border-border bg-surface px-3 py-2 text-[12px] text-foreground">
-          Mot de passe modifié. Connectez-vous avec le nouveau.
+        <p role="status" className="mt-3 rounded-sm border border-border bg-surface px-3 py-2 text-[12px] text-foreground">
+          {t.login.passwordReset}
         </p>
       ) : null}
       {verifyState === "success" ? (
         <p className="mt-3 rounded-sm border border-border bg-surface px-3 py-2 text-[12px] text-foreground">
-          E-Mail bestätigt. Sie können sich jetzt anmelden.
+          {t.login.verified}
         </p>
       ) : null}
       {loginError === "ACCOUNT_UNVERIFIED" ? (
         <p className="mt-3 rounded-sm border border-danger px-3 py-2 text-[12px] text-danger">
-          Für diese E-Mail-Adresse existiert bereits ein Konto mit Passwort,
-          dessen Adresse noch nicht bestätigt ist. Melden Sie sich mit Ihrem
-          Passwort an und bestätigen Sie Ihre E-Mail-Adresse (Link unten) —
-          danach ist auch „Mit Google“ möglich.
+          {t.login.accountUnverified}
         </p>
       ) : null}
       {loginError === "GOOGLE_EMAIL_UNVERIFIED" ? (
         <p className="mt-3 rounded-sm border border-danger px-3 py-2 text-[12px] text-danger">
-          Ihre E-Mail-Adresse ist bei Google nicht bestätigt. Bitte bestätigen
-          Sie sie bei Google oder registrieren Sie sich mit E-Mail und Passwort.
+          {t.login.googleUnverified}
         </p>
       ) : null}
       {verifyState === "invalid" ? (
         <p className="mt-3 rounded-sm border border-danger px-3 py-2 text-[12px] text-danger">
-          Der Bestätigungslink ist ungültig oder abgelaufen. Melden Sie sich an
-          und fordern Sie einen neuen Link an.
+          {t.login.invalidLink}
         </p>
       ) : null}
 
@@ -118,7 +113,7 @@ export function LoginForm() {
       >
         <div>
           <label htmlFor="login-email" className="text-[13px] font-medium">
-            E-Mail
+            {t.fields.email}
           </label>
           <input
             id="login-email"
@@ -135,7 +130,7 @@ export function LoginForm() {
         </div>
         <div>
           <label htmlFor="login-password" className="text-[13px] font-medium">
-            Passwort
+            {t.fields.password}
           </label>
           <input
             id="login-password"
@@ -147,10 +142,9 @@ export function LoginForm() {
           <p className="mt-1 text-right">
             <Link
               href="/forgot-password"
-              lang="fr"
               className="inline-block py-1 text-[12px] text-accent underline underline-offset-2"
             >
-              Mot de passe oublié ?
+              {t.login.forgot}
             </Link>
           </p>
           {errors.password ? (
@@ -168,7 +162,7 @@ export function LoginForm() {
               onClick={() => void resendVerification()}
               className="text-[12px] text-accent underline underline-offset-2"
             >
-              Bestätigungs-E-Mail erneut senden
+              {t.login.resend}
             </button>
           </div>
         ) : null}
@@ -182,27 +176,27 @@ export function LoginForm() {
           className="w-full"
           disabled={isSubmitting}
         >
-          {isSubmitting ? "Wird angemeldet…" : "Anmelden"}
+          {isSubmitting ? t.login.submitting : t.login.submit}
         </Button>
       </form>
 
       <div className="my-4 flex items-center gap-3 text-[11px] uppercase tracking-wider text-muted">
         <span className="h-px flex-1 bg-border" />
-        oder
+        {t.or}
         <span className="h-px flex-1 bg-border" />
       </div>
       <GoogleButton
-        label="Mit Google anmelden"
+        label={t.login.google}
         callbackUrl={searchParams.get("callbackUrl") ?? "/dashboard"}
       />
 
       <p className="mt-4 text-[12px] text-muted">
-        Noch kein Konto?{" "}
+        {t.login.noAccount}{" "}
         <Link
           href="/register"
           className="text-accent underline underline-offset-2"
         >
-          Registrieren
+          {t.login.register}
         </Link>
       </p>
     </Card>

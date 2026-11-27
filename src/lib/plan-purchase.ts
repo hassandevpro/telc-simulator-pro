@@ -1,6 +1,8 @@
 import "server-only";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { DEFAULT_LOCALE, INTL_TAG, type Locale } from "@/i18n/config";
+import { pricing } from "@/i18n/messages/pricing";
 
 /**
  * Gardes d'ACHAT d'un plan personnel (Student / Premium), à l'initiation du
@@ -18,9 +20,6 @@ import { db } from "@/lib/db";
  * filet, la règle « jamais de perte de droits » (lib/billing.ts) — le plan et
  * l'absence d'échéance sont conservés, les crédits payés sont ajoutés.
  */
-
-const SUPPORT_HINT =
-  "Bitte wenden Sie sich an den Support (WhatsApp), damit Ihr Zugang ohne Verlust angepasst wird.";
 
 export interface PlanState {
   plan: string;
@@ -46,6 +45,7 @@ export async function premiumActiveUntil(userId: string): Promise<Date | null> {
 export async function guardPlanPurchase(
   userId: string,
   plan: string,
+  locale: Locale = DEFAULT_LOCALE,
 ): Promise<NextResponse | null> {
   // Les sièges de centre ont leur propre devis (lib/center-purchase.ts).
   if (plan !== "STUDENT" && plan !== "PREMIUM") return null;
@@ -57,7 +57,7 @@ export async function guardPlanPurchase(
   if (isOpenEndedPlan(user)) {
     return NextResponse.json(
       {
-        error: `Ihr Zugang (${user!.plan}) ist unbefristet. Ein Online-Kauf würde ihn durch einen befristeten Plan ersetzen. ${SUPPORT_HINT}`,
+        error: pricing[locale].api.openEndedPlan(user!.plan),
         code: "OPEN_ENDED_PLAN",
       },
       { status: 409 },
@@ -73,7 +73,7 @@ export async function guardPlanPurchase(
     const until = user.planExpiresAt;
     return NextResponse.json(
       {
-        error: `Sie haben bereits Premium (gültig bis ${until.toLocaleDateString("de-DE")}). Student kann in dieser Zeit nicht gekauft werden — verlängern Sie stattdessen Premium oder warten Sie das Ablaufdatum ab.`,
+        error: pricing[locale].api.premiumActive(until.toLocaleDateString(INTL_TAG[locale])),
         code: "PREMIUM_ACTIVE",
         premiumUntil: until.getTime(),
       },

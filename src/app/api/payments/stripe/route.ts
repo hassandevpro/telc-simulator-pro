@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { requestLocale } from "@/i18n/config";
+import { pricing } from "@/i18n/messages/pricing";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { paymentRateLimit } from "@/lib/payments/rate-limit";
@@ -15,25 +17,27 @@ const schema = z.object({ plan: z.enum(["STUDENT", "PREMIUM"]) });
  * webhook `checkout.session.completed`, jamais sur le retour navigateur.
  */
 export async function POST(request: Request) {
+  const locale = requestLocale(request);
+  const t = pricing[locale].api;
   const session = await auth();
   const user = session?.user;
   if (!user?.id || !user.email) {
-    return NextResponse.json({ error: "Nicht angemeldet." }, { status: 401 });
+    return NextResponse.json({ error: t.notSignedIn }, { status: 401 });
   }
-  const limited = await paymentRateLimit(user.id, "Trop de tentatives de paiement. Patientez quelques minutes avant de réessayer.");
+  const limited = await paymentRateLimit(user.id, t.tooMany);
   if (limited) return limited;
 
   const parsed = schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
-    return NextResponse.json({ error: "Ungültiger Plan." }, { status: 400 });
+    return NextResponse.json({ error: t.invalidPlan }, { status: 400 });
   }
   const price = getPlanPrice(parsed.data.plan);
   if (!price) {
-    return NextResponse.json({ error: "Ungültiger Plan." }, { status: 400 });
+    return NextResponse.json({ error: t.invalidPlan }, { status: 400 });
   }
 
   // Gardes d'achat : plan sans échéance, Student pendant Premium (lib/plan-purchase.ts).
-  const blocked = await guardPlanPurchase(user.id, price.plan);
+  const blocked = await guardPlanPurchase(user.id, price.plan, locale);
   if (blocked) return blocked;
 
   const origin = new URL(request.url).origin;
@@ -75,7 +79,7 @@ export async function POST(request: Request) {
   } catch (cause) {
     console.error("[payments/stripe] init", cause);
     return NextResponse.json(
-      { error: "Zahlung derzeit nicht möglich." },
+      { error: t.unavailable },
       { status: 500 },
     );
   }

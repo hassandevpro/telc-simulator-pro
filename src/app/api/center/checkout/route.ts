@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { requestLocale } from "@/i18n/config";
+import { pricing } from "@/i18n/messages/pricing";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
@@ -31,17 +33,19 @@ const schema = z.object({
  * la fin de la période en cours (au prorata).
  */
 export async function POST(request: Request) {
+  const locale = requestLocale(request);
+  const t = pricing[locale].api;
   const session = await auth();
   const user = session?.user;
   if (!user?.id || !user.email) {
-    return NextResponse.json({ error: "Nicht angemeldet." }, { status: 401 });
+    return NextResponse.json({ error: t.notSignedIn }, { status: 401 });
   }
-  const limited = await paymentRateLimit(user.id, "Zu viele Zahlungsversuche. Bitte warten Sie einige Minuten.");
+  const limited = await paymentRateLimit(user.id, t.tooMany);
   if (limited) return limited;
 
   const parsed = schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
-    return NextResponse.json({ error: "Ungültige Angaben." }, { status: 400 });
+    return NextResponse.json({ error: t.invalidData }, { status: 400 });
   }
   const { provider, seats, mode } = parsed.data;
   const origin = new URL(request.url).origin;
@@ -56,7 +60,7 @@ export async function POST(request: Request) {
     currency,
   });
   if (!result.ok) {
-    const failure = quoteErrorResponse(result);
+    const failure = quoteErrorResponse(result, locale);
     return NextResponse.json(failure.body, { status: failure.status });
   }
   const { quote } = result;
@@ -142,7 +146,7 @@ export async function POST(request: Request) {
   } catch (cause) {
     console.error("[center/checkout]", cause);
     return NextResponse.json(
-      { error: "Zahlung derzeit nicht möglich." },
+      { error: t.unavailable },
       { status: 500 },
     );
   }

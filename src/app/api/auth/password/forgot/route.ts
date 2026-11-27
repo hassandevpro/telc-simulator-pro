@@ -4,27 +4,23 @@ import { clientIp } from "@/lib/rate-limit";
 import { enforceRateLimit } from "@/lib/rate-limit-shared";
 import { requestPasswordReset } from "@/lib/password-reset";
 import { defer } from "@/lib/defer";
+import { requestLocale } from "@/i18n/config";
+import { auth } from "@/i18n/messages/auth";
 
 const schema = z.object({ email: z.email().max(200) });
 
-/** Réponse unique, que le compte existe ou non. */
-const SAME_ANSWER = {
-  ok: true,
-  message:
-    "Si un compte existe pour cette adresse, un e-mail avec un lien de réinitialisation vient d’être envoyé.",
-};
-
 export async function POST(request: Request) {
+  const t = auth[requestLocale(request)].api;
   const byIp = await enforceRateLimit(`forgot:ip:${clientIp(request)}`, 20, 60 * 60_000);
   if (!byIp.allowed) {
     return NextResponse.json(
-      { error: "Trop de demandes. Réessayez plus tard." },
+      { error: t.tooMany },
       { status: 429, headers: { "Retry-After": String(byIp.retryAfterSeconds) } },
     );
   }
   const parsed = schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
-    return NextResponse.json({ error: "Adresse e-mail invalide." }, { status: 400 });
+    return NextResponse.json({ error: t.invalidEmail }, { status: 400 });
   }
   const email = parsed.data.email.toLowerCase();
 
@@ -37,5 +33,6 @@ export async function POST(request: Request) {
     const origin = (process.env.APP_URL || new URL(request.url).origin).replace(/\/+$/, "");
     await defer(() => requestPasswordReset(email, origin));
   }
-  return NextResponse.json(SAME_ANSWER);
+  // Réponse unique, que le compte existe ou non.
+  return NextResponse.json({ ok: true, message: t.forgotSent });
 }

@@ -2,6 +2,8 @@
 
 import { useSyncExternalStore } from "react";
 import Link from "next/link";
+import { useLocale } from "@/i18n/LocaleProvider";
+import { common } from "@/i18n/messages/common";
 
 /**
  * Information sur les cookies. Le site ne dépose que des éléments nécessaires
@@ -41,19 +43,19 @@ function close(): void {
 export function CookieNotice() {
   // Côté serveur : considéré comme vu, le bandeau n'apparaît qu'au navigateur.
   const hidden = useSyncExternalStore(subscribe, seen, () => true);
+  const t = common[useLocale()].cookies;
   if (hidden) return null;
   return (
     <div
-      lang="fr"
       role="region"
       aria-label="Cookies"
       className="sticky bottom-0 z-10 border-t border-border bg-surface px-4 py-2"
     >
       <div className="mx-auto flex max-w-5xl items-center justify-between gap-3">
         <p className="text-[12px] text-foreground">
-          Ce site utilise seulement les cookies nécessaires à la connexion et à l’examen.{" "}
+          {t.text}{" "}
           <Link href="/confidentialite#cookies" className="text-accent underline underline-offset-2">
-            En savoir plus
+            {t.more}
           </Link>
         </p>
         <button
@@ -61,7 +63,7 @@ export function CookieNotice() {
           onClick={close}
           className="shrink-0 rounded-sm border border-border bg-background px-3 py-2 text-[12px] font-medium"
         >
-          Compris
+          {t.ok}
         </button>
       </div>
     </div>

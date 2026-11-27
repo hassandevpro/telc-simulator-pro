@@ -8,6 +8,8 @@ import { auth } from "@/lib/auth";
 import { premiumActiveUntil } from "@/lib/plan-purchase";
 import { db } from "@/lib/db";
 import { secondaryProviders } from "@/lib/payments/availability";
+import { pricing } from "@/i18n/messages/pricing";
+import { getLocale } from "@/i18n/server";
 
 /** Prix EUR (secondaire) d'un plan, formaté « 9,90 € ». */
 function eurLabel(id: string): string {
@@ -36,26 +38,23 @@ export default async function PricingPage({
         .catch(() => null))?.phone ?? "")
     : "";
   const providers = secondaryProviders();
+  const t = pricing[await getLocale()];
   return (
     <section>
       {welcome ? (
         <Card className="mb-6 border-accent bg-surface p-4">
           <p className="text-[14px] font-semibold">
-            Willkommen — Ihr Konto ist aktiv 🎉
+            {t.welcomeTitle}
           </p>
           <p className="mt-0.5 text-[13px] text-muted">
-            Sie starten mit 2 Gratis-Credits. Schalten Sie jetzt alle
-            Modelltests frei und üben Sie unter echten
-            Prüfungsbedingungen — wählen Sie unten Ihren Plan.
+            {t.welcomeText}
           </p>
         </Card>
       ) : null}
 
-      <h1 className="text-2xl font-semibold">Preise</h1>
+      <h1 className="text-2xl font-semibold">{t.title}</h1>
       <p className="mt-2 max-w-xl text-[14px] text-muted">
-        Kostenlos starten mit 2 Gratis-Credits — Konto erstellen und sofort
-        unter Prüfungsbedingungen üben. 1 Credit = 1 komplette Prüfung; bereits
-        absolvierte Prüfungen wiederholen Sie ohne Credit. Für mehr:
+        {t.intro}
       </p>
 
       <div className="mt-6 grid gap-4 md:grid-cols-3">
@@ -72,20 +71,20 @@ export default async function PricingPage({
               <h2 className="text-[15px] font-semibold">{plan.name}</h2>
               {plan.highlighted ? (
                 <span className="border border-accent px-1.5 py-0.5 text-[10px] uppercase tracking-wider text-accent rounded-sm">
-                  Empfohlen
+                  {t.recommended}
                 </span>
               ) : null}
             </div>
-            <p className="mt-1 text-[13px] text-muted">{plan.description}</p>
+            <p className="mt-1 text-[13px] text-muted">{t.plans[plan.id].description}</p>
             <p className="mt-4 text-2xl font-semibold tabular-nums">
               {plan.price}
               <span className="ml-1 text-[12px] font-normal text-muted">
-                {plan.period}
+                {t.plans[plan.id].period}
               </span>
             </p>
             <p className="text-[12px] text-muted">≈ {eurLabel(plan.id)}</p>
             <ul className="mt-4 flex-1 space-y-1.5 border-t border-border pt-4">
-              {plan.features.map((feature) => (
+              {t.plans[plan.id].features.map((feature) => (
                 <li key={feature} className="text-[13px] leading-snug">
                   · {feature}
                 </li>
@@ -110,30 +109,24 @@ export default async function PricingPage({
 
       <Card className="mt-6 flex flex-wrap items-center justify-between gap-3 border-accent p-4">
         <div>
-          <p className="text-[14px] font-semibold">Lieber per WhatsApp bezahlen?</p>
+          <p className="text-[14px] font-semibold">{t.whatsapp.title}</p>
           <p className="mt-0.5 text-[13px] text-muted">
-            Schreiben Sie uns für den Pro-Zugang direkt auf WhatsApp:{" "}
+            {t.whatsapp.text}{" "}
             <span className="whitespace-nowrap font-medium">{WHATSAPP_DISPLAY}</span>
           </p>
         </div>
         <a
-          href={whatsappLink(
-            "Hallo, ich möchte den Pro-Zugang für den telc-Simulator kaufen.",
-          )}
+          href={whatsappLink(t.whatsapp.prefilled)}
           target="_blank"
           rel="noopener noreferrer"
           className="inline-flex items-center rounded-sm bg-accent px-3 py-1.5 text-[13px] font-medium text-white"
         >
-          Auf WhatsApp schreiben
+          {t.whatsapp.button}
         </a>
       </Card>
 
       <p className="mt-6 text-[12px] text-muted">
-        Bezahlung per Orange Money in Kamerun (in FCFA, via CamerPay)
-        {providers.stripe ? ", per Karte (weltweit, via Stripe)" : ""}
-        {providers.flutterwave ? ", per Mobile Money im übrigen Afrika (via Flutterwave)" : ""}{" "}
-        oder per WhatsApp. Der Zugang wird nach erfolgreicher Zahlung für 30
-        Tage freigeschaltet.
+        {t.methods(providers.stripe, providers.flutterwave)}
       </p>
     </section>
   );

@@ -89,6 +89,10 @@ export default function PrivacyPage() {
               formulaires de connexion.
             </li>
             <li>
+              Cookie de langue (<code>locale</code>) : retenir votre choix français ou
+              allemand, pendant un an.
+            </li>
+            <li>
               Stockage local du navigateur : réponses et état de l’examen en cours
               (chronomètre, audio), progression dans la préparation, et le fait que vous
               avez fermé le bandeau d’information.

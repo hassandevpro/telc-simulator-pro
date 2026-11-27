@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { LocaleProvider } from "@/i18n/LocaleProvider";
+import { getLocale } from "@/i18n/server";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -15,12 +17,15 @@ export const metadata: Metadata = {
  * Police : pile système (ui-sans-serif), conformément au design system —
  * aucune webfont, fidèle aux logiciels d'examen institutionnels.
  */
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
+  const locale = await getLocale();
   return (
-    <html lang="de">
-      <body>{children}</body>
+    <html lang={locale}>
+      <body>
+        <LocaleProvider locale={locale}>{children}</LocaleProvider>
+      </body>
     </html>
   );
 }

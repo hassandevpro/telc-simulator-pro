@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { requestLocale } from "@/i18n/config";
+import { pricing } from "@/i18n/messages/pricing";
 import { z } from "zod";
 import { CENTER_SEAT_PRICE } from "@/config/pricing";
 import { auth } from "@/lib/auth";
@@ -22,10 +24,11 @@ const querySchema = z.object({
  * « renouveler » / « ajouter » avant de pouvoir payer.
  */
 export async function GET(request: Request) {
+  const locale = requestLocale(request);
   const params = Object.fromEntries(new URL(request.url).searchParams);
   const parsed = querySchema.safeParse(params);
   if (!parsed.success) {
-    return NextResponse.json({ error: "Ungültige Angaben." }, { status: 400 });
+    return NextResponse.json({ error: pricing[locale].api.invalidData }, { status: 400 });
   }
   const { seats, mode } = parsed.data;
 
@@ -56,7 +59,7 @@ export async function GET(request: Request) {
         ...checkout,
         needsMode: false,
         blocked: true,
-        message: quoteErrorResponse(needs).body.error,
+        message: quoteErrorResponse(needs, locale).body.error,
       });
     }
     return NextResponse.json({

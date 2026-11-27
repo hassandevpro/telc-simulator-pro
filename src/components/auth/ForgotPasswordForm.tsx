@@ -3,12 +3,15 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Button, Card } from "@/components/ui";
+import { useLocale } from "@/i18n/LocaleProvider";
+import { auth } from "@/i18n/messages/auth";
 
 const inputClass =
   "mt-1 w-full border border-border bg-background px-2.5 py-2 text-[16px] " +
   "rounded-sm focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent";
 
 export function ForgotPasswordForm() {
+  const t = auth[useLocale()];
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<string | null>(null);
@@ -28,19 +31,19 @@ export function ForgotPasswordForm() {
         error?: string;
       } | null;
       if (response.ok && data?.message) setDone(data.message);
-      else setError(data?.error ?? "Envoi impossible. Réessayez.");
+      else setError(data?.error ?? t.forgot.failed);
     } catch {
-      setError("Connexion interrompue. Vérifiez votre réseau, puis réessayez.");
+      setError(t.network);
     }
     setBusy(false);
   };
 
   return (
-    <Card lang="fr" className="w-full max-w-sm p-6">
-      <h1 className="text-base font-semibold">Mot de passe oublié</h1>
+    <Card className="w-full max-w-sm p-6">
+      <h1 className="text-base font-semibold">{t.forgot.title}</h1>
       {done ? (
         <p role="status" className="mt-3 text-[13px]">
-          {done} Le lien est valable 30 minutes. Pensez à vérifier vos courriers indésirables.
+          {done} {t.forgot.after}
         </p>
       ) : (
         <form
@@ -51,11 +54,10 @@ export function ForgotPasswordForm() {
           }}
         >
           <p className="text-[13px] text-muted">
-            Saisissez votre adresse e-mail : nous vous enverrons un lien pour choisir un nouveau
-            mot de passe.
+            {t.forgot.intro}
           </p>
           <label className="block text-[13px] font-medium">
-            E-mail
+            {t.fields.email}
             <input
               type="email"
               required
@@ -71,13 +73,13 @@ export function ForgotPasswordForm() {
             </p>
           ) : null}
           <Button type="submit" variant="primary" className="w-full py-2" disabled={busy}>
-            {busy ? "Envoi…" : "Envoyer le lien"}
+            {busy ? t.forgot.submitting : t.forgot.submit}
           </Button>
         </form>
       )}
       <p className="mt-4 text-[12px]">
         <Link href="/login" className="text-accent underline underline-offset-2">
-          Retour à la connexion
+          {t.forgot.back}
         </Link>
       </p>
     </Card>

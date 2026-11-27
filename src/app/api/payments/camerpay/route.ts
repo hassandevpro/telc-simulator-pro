@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { requestLocale } from "@/i18n/config";
+import { pricing } from "@/i18n/messages/pricing";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
@@ -64,22 +66,24 @@ const schema = z
 const RETRY_WINDOW_MS = 10 * 60_000;
 
 export async function POST(request: Request) {
+  const locale = requestLocale(request);
+  const t = pricing[locale].api;
   const session = await auth();
   const user = session?.user;
   if (!user?.id || !user.email) {
-    return NextResponse.json({ error: "Non connecté." }, { status: 401 });
+    return NextResponse.json({ error: t.notSignedIn }, { status: 401 });
   }
-  const limited = await paymentRateLimit(user.id, "Trop de tentatives de paiement. Patientez quelques minutes avant de réessayer.");
+  const limited = await paymentRateLimit(user.id, t.tooMany);
   if (limited) return limited;
 
   const parsed = schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
-    return NextResponse.json({ error: "Données invalides." }, { status: 400 });
+    return NextResponse.json({ error: t.invalidData }, { status: 400 });
   }
   const { plan } = parsed.data;
 
   // Gardes d'achat : plan sans échéance, Student pendant Premium (lib/plan-purchase.ts).
-  const blocked = await guardPlanPurchase(user.id, plan);
+  const blocked = await guardPlanPurchase(user.id, plan, locale);
   if (blocked) return blocked;
 
   // ── Montant : décidé ICI, jamais lu depuis la requête ──────────────────
@@ -98,7 +102,7 @@ export async function POST(request: Request) {
       currency: "XAF",
     });
     if (!quote.ok) {
-      const failure = quoteErrorResponse(quote);
+      const failure = quoteErrorResponse(quote, locale);
       return NextResponse.json(failure.body, { status: failure.status });
     }
     amount = Math.round(quote.quote.amount);
@@ -107,12 +111,12 @@ export async function POST(request: Request) {
   } else {
     const price = getPlanPrice(plan);
     if (!price) {
-      return NextResponse.json({ error: "Offre invalide." }, { status: 400 });
+      return NextResponse.json({ error: t.invalidPlan }, { status: 400 });
     }
     amount = Math.round(price.xaf);
   }
   if (amount <= 0) {
-    return NextResponse.json({ error: "Montant invalide." }, { status: 400 });
+    return NextResponse.json({ error: t.invalidAmount }, { status: 400 });
   }
 
   // ── Numéro du payeur : proposé par le client, VALIDÉ par le serveur ────
@@ -123,12 +127,12 @@ export async function POST(request: Request) {
     select: { phone: true, name: true },
   });
   if (!account) {
-    return NextResponse.json({ error: "Non connecté." }, { status: 401 });
+    return NextResponse.json({ error: t.notSignedIn }, { status: 401 });
   }
   const customerPhone = normalizeCameroonMsisdn(parsed.data.phone ?? account.phone);
   if (!customerPhone) {
     return NextResponse.json(
-      { error: "Numéro invalide : saisissez les 9 chiffres de votre numéro camerounais (6XXXXXXXX)." },
+      { error: t.invalidPhone },
       { status: 400 },
     );
   }
@@ -214,7 +218,7 @@ export async function POST(request: Request) {
       // règlement : impossible d'envoyer l'utilisateur payer.
       console.error("[payments/camerpay] réponse sans pay_url");
       return NextResponse.json(
-        { error: "Paiement momentanément impossible. Réessayez dans quelques minutes." },
+        { error: t.unavailable },
         { status: 502 },
       );
     }
@@ -226,7 +230,7 @@ export async function POST(request: Request) {
     // n'est renvoyé au navigateur.
     console.error("[payments/camerpay] init", cause);
     return NextResponse.json(
-      { error: "Paiement momentanément impossible. Réessayez dans quelques minutes." },
+      { error: t.unavailable },
       { status: 502 },
     );
   }

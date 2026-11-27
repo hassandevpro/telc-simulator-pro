@@ -7,6 +7,9 @@ import { CAMERPAY_MTN_ENABLED } from "@/config/payments";
 import { PLAN_PRICES, type PayablePlan } from "@/config/pricing";
 import { guessCameroonOperator, localCameroonDigits } from "@/lib/payments/cameroon-operator";
 import { formatAmountFr } from "@/lib/payments/payment-state";
+import { INTL_TAG } from "@/i18n/config";
+import { useLocale } from "@/i18n/LocaleProvider";
+import { pricing } from "@/i18n/messages/pricing";
 
 /**
  * Parcours de paiement d'un plan. Mobile Money d'abord : opérateur, numéro
@@ -36,6 +39,8 @@ export function PlanCheckout({
   showStripe?: boolean;
   showFlutterwave?: boolean;
 }) {
+  const locale = useLocale();
+  const t = pricing[locale].checkout;
   const [busy, setBusy] = useState<Provider | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [phone, setPhone] = useState(defaultPhone);
@@ -48,7 +53,7 @@ export function PlanCheckout({
 
   const pay = async (provider: Provider) => {
     if (provider === "camerpay" && !localCameroonDigits(phone)) {
-      setError("Saisissez les 9 chiffres de votre numéro Orange Money (6XXXXXXXX).");
+      setError(t.phoneInvalid);
       return;
     }
     setBusy(provider);
@@ -79,33 +84,31 @@ export function PlanCheckout({
         return;
       }
       if (!response.ok || !data?.url) {
-        setError(data?.error ?? "Paiement impossible. Réessayez.");
+        setError(data?.error ?? t.failed);
         setBusy(null);
         return;
       }
       window.location.assign(data.url);
     } catch {
-      setError("Connexion interrompue. Vérifiez votre réseau, puis réessayez.");
+      setError(t.network);
       setBusy(null);
     }
   };
 
   if (plan === "STUDENT" && blockedUntil) {
     return (
-      <div lang="fr" className="space-y-2 rounded-sm border border-border bg-surface p-3 text-[12px]">
+      <div className="space-y-2 rounded-sm border border-border bg-surface p-3 text-[12px]">
         <p className="font-semibold text-foreground">
-          Vous avez déjà Premium (jusqu’au{" "}
-          {new Date(blockedUntil).toLocaleDateString("fr-FR")}).
+          {t.alreadyPremium(new Date(blockedUntil).toLocaleDateString(INTL_TAG[locale]))}
         </p>
         <p className="text-muted">
-          Student ne peut pas être acheté pendant un abonnement Premium actif.
-          Prolongez Premium, ou choisissez Student après cette date.
+          {t.alreadyPremiumText}
         </p>
         <a
           href="#plan-PREMIUM"
           className="inline-flex w-full items-center justify-center rounded-sm bg-accent px-3 py-2 text-[13px] font-medium text-white"
         >
-          Prolonger Premium
+          {t.extendPremium}
         </a>
       </div>
     );
@@ -113,7 +116,6 @@ export function PlanCheckout({
 
   return (
     <form
-      lang="fr"
       className="space-y-2"
       noValidate
       onSubmit={(event) => {
@@ -122,7 +124,7 @@ export function PlanCheckout({
       }}
     >
       <fieldset className="grid grid-cols-2 gap-2">
-        <legend className="mb-1 text-[12px] text-muted">Opérateur Mobile Money</legend>
+        <legend className="mb-1 text-[12px] text-muted">{t.operator}</legend>
         <label className="flex items-center gap-2 rounded-sm border border-accent px-2 py-2 text-[13px]">
           <input type="radio" name={`operator-${plan}`} checked readOnly className="accent-accent" />
           Orange Money
@@ -134,13 +136,13 @@ export function PlanCheckout({
           <input type="radio" name={`operator-${plan}`} disabled={!CAMERPAY_MTN_ENABLED} />
           <span>
             MTN MoMo
-            {!CAMERPAY_MTN_ENABLED ? <span className="block text-[11px]">bientôt</span> : null}
+            {!CAMERPAY_MTN_ENABLED ? <span className="block text-[11px]">{t.soon}</span> : null}
           </span>
         </label>
       </fieldset>
 
       <label className="block text-[12px] text-muted">
-        Numéro Orange Money
+        {t.phone}
         <input
           type="tel"
           inputMode="tel"
@@ -154,22 +156,21 @@ export function PlanCheckout({
 
       {looksMtn ? (
         <p role="status" className="text-[12px] text-danger">
-          Ce numéro ressemble à un numéro MTN. Le paiement MTN MoMo n’est pas encore
-          disponible : vérifiez qu’il s’agit bien d’un compte Orange Money.
+          {t.looksMtn}
         </p>
       ) : null}
 
       <Button type="submit" variant="primary" className="w-full py-2.5" disabled={busy !== null}>
-        {busy === "camerpay" ? "Ouverture du paiement…" : `Payer ${price}`}
+        {busy === "camerpay" ? t.opening : t.pay(price)}
       </Button>
       <p className="text-[12px] text-muted">
-        Vous allez recevoir une demande de confirmation sur votre téléphone.
+        {t.confirmOnPhone}
       </p>
       <p className="text-[12px] text-muted">
-        En payant, vous acceptez les{" "}
-        <Link href="/cgv" className="underline underline-offset-2">conditions de vente</Link>{" "}
-        et la politique de{" "}
-        <Link href="/remboursement" className="underline underline-offset-2">remboursement et crédits</Link>.
+        {t.acceptBefore}{" "}
+        <Link href="/cgv" className="underline underline-offset-2">{t.terms}</Link>{" "}
+        {t.and}{" "}
+        <Link href="/remboursement" className="underline underline-offset-2">{t.refund}</Link>.
       </p>
 
       {error ? (
@@ -180,15 +181,15 @@ export function PlanCheckout({
 
       {showStripe || showFlutterwave ? (
         <div className="space-y-2 border-t border-border pt-2">
-          <p className="text-[12px] text-muted">Autres moyens de paiement</p>
+          <p className="text-[12px] text-muted">{t.otherMethods}</p>
           {showStripe ? (
             <Button className="w-full" disabled={busy !== null} onClick={() => void pay("stripe")}>
-              {busy === "stripe" ? "Redirection…" : "Payer par carte bancaire"}
+              {busy === "stripe" ? t.redirecting : t.card}
             </Button>
           ) : null}
           {showFlutterwave ? (
             <Button className="w-full" disabled={busy !== null} onClick={() => void pay("flutterwave")}>
-              {busy === "flutterwave" ? "Redirection…" : "Mobile Money (autres pays d’Afrique)"}
+              {busy === "flutterwave" ? t.redirecting : t.flutterwave}
             </Button>
           ) : null}
         </div>

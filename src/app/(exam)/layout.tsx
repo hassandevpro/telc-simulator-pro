@@ -8,5 +8,10 @@
 export default function ExamLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
-  return <div className="min-h-screen bg-background">{children}</div>;
+  // Toujours en allemand, quelle que soit la langue choisie sur le site.
+  return (
+    <div lang="de" className="min-h-screen bg-background">
+      {children}
+    </div>
+  );
 }

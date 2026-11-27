@@ -182,7 +182,9 @@ test("achat de sièges par un propriétaire SANS date : refusé (devis et paieme
   assert.equal(await db.payment.count(), 0);
   const quote = await (await centerQuote(jsonRequest("/api/center/quote?seats=5&mode=add", "GET"))).json();
   assert.equal(quote.blocked, true);
-  assert.match(quote.message, /unbefristet|Support/i);
+  // Sans cookie de langue : réponse en français.
+  const { pricing } = await import("@/i18n/messages/pricing");
+  assert.equal(quote.message, pricing.fr.api.openEndedCenter);
 });
 
 test("propriétaire sans date : un paiement CENTER déjà en attente ne touche ni son plan ni son échéance", { skip: integrationSkip }, async () => {

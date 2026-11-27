@@ -4,6 +4,8 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button, Card } from "@/components/ui";
+import { useLocale } from "@/i18n/LocaleProvider";
+import { auth } from "@/i18n/messages/auth";
 
 const inputClass =
   "mt-1 w-full border border-border bg-background px-2.5 py-2 text-[16px] " +
@@ -16,16 +18,17 @@ const inputClass =
  */
 export function ResetPasswordForm() {
   const router = useRouter();
+  const t = auth[useLocale()];
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const submit = async () => {
-    if (password.length < 8) return setError("8 caractères minimum.");
-    if (password !== confirm) return setError("Les deux mots de passe sont différents.");
+    if (password.length < 8) return setError(t.validation.passwordLength);
+    if (password !== confirm) return setError(t.validation.mismatch);
     const token = new URLSearchParams(window.location.hash.slice(1)).get("token");
-    if (!token) return setError("Lien incomplet. Ouvrez le lien reçu par e-mail.");
+    if (!token) return setError(t.reset.incomplete);
     setBusy(true);
     setError(null);
     try {
@@ -39,16 +42,16 @@ export function ResetPasswordForm() {
         return;
       }
       const data = (await response.json().catch(() => null)) as { error?: string } | null;
-      setError(data?.error ?? "Réinitialisation impossible. Réessayez.");
+      setError(data?.error ?? t.reset.failed);
     } catch {
-      setError("Connexion interrompue. Vérifiez votre réseau, puis réessayez.");
+      setError(t.network);
     }
     setBusy(false);
   };
 
   return (
-    <Card lang="fr" className="w-full max-w-sm p-6">
-      <h1 className="text-base font-semibold">Nouveau mot de passe</h1>
+    <Card className="w-full max-w-sm p-6">
+      <h1 className="text-base font-semibold">{t.reset.title}</h1>
       <form
         className="mt-3 space-y-3"
         noValidate
@@ -58,7 +61,7 @@ export function ResetPasswordForm() {
         }}
       >
         <label className="block text-[13px] font-medium">
-          Nouveau mot de passe (8 caractères minimum)
+          {t.reset.password}
           <input
             type="password"
             autoComplete="new-password"
@@ -68,7 +71,7 @@ export function ResetPasswordForm() {
           />
         </label>
         <label className="block text-[13px] font-medium">
-          Confirmez le mot de passe
+          {t.fields.confirm}
           <input
             type="password"
             autoComplete="new-password"
@@ -83,12 +86,12 @@ export function ResetPasswordForm() {
           </p>
         ) : null}
         <Button type="submit" variant="primary" className="w-full py-2" disabled={busy}>
-          {busy ? "Enregistrement…" : "Enregistrer"}
+          {busy ? t.reset.submitting : t.reset.submit}
         </Button>
       </form>
       <p className="mt-4 text-[12px]">
         <Link href="/forgot-password" className="text-accent underline underline-offset-2">
-          Demander un nouveau lien
+          {t.reset.newLink}
         </Link>
       </p>
     </Card>

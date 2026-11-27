@@ -4,6 +4,9 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui";
 import { localCameroonDigits } from "@/lib/payments/cameroon-operator";
+import { INTL_TAG } from "@/i18n/config";
+import { useLocale } from "@/i18n/LocaleProvider";
+import { pricing } from "@/i18n/messages/pricing";
 
 /**
  * Achat de sièges de centre : nombre de places, choix « renouveler » /
@@ -34,13 +37,18 @@ interface Quote {
   payerPhone?: string;
 }
 
-/** Échéances « sans échéance » (droits historiques, 2099) : affichées telles quelles. */
-const date = (ms: number) =>
-  new Date(ms).getUTCFullYear() >= 2099 ? "unbefristet" : new Date(ms).toLocaleDateString("de-DE");
 const xaf = (value: number) => `${value.toLocaleString("fr-FR")} FCFA`;
 const eur = (value: number) => `${value.toFixed(2).replace(".", ",")} €`;
 
 export function SeatPurchasePanel({ initialSeats = 10 }: { initialSeats?: number }) {
+  const locale = useLocale();
+  const t = pricing[locale].seats;
+  const pay = pricing[locale].checkout;
+  // Échéances « sans échéance » (droits historiques, 2099) : dites telles quelles.
+  const date = (ms: number) =>
+    new Date(ms).getUTCFullYear() >= 2099
+      ? t.unlimited
+      : new Date(ms).toLocaleDateString(INTL_TAG[locale]);
   const [seats, setSeats] = useState(initialSeats);
   const [mode, setMode] = useState<Mode | null>(null);
   const [loaded, setLoaded] = useState<{ key: string; quote: Quote | null }>({
@@ -85,7 +93,7 @@ export function SeatPurchasePanel({ initialSeats = 10 }: { initialSeats?: number
 
   const buy = async (provider: Provider) => {
     if (provider === "camerpay" && !localCameroonDigits(phone)) {
-      setError("Saisissez les 9 chiffres de votre numéro Orange Money (6XXXXXXXX).");
+      setError(pay.phoneInvalid);
       return;
     }
     setBusy(provider);
@@ -112,13 +120,13 @@ export function SeatPurchasePanel({ initialSeats = 10 }: { initialSeats?: number
         error?: string;
       } | null;
       if (!response.ok || !data?.url) {
-        setError(data?.error ?? "Zahlung nicht möglich.");
+        setError(data?.error ?? pay.failed);
         setBusy(null);
         return;
       }
       window.location.href = data.url;
     } catch {
-      setError("Zahlung nicht möglich.");
+      setError(pay.network);
       setBusy(null);
     }
   };
@@ -126,7 +134,7 @@ export function SeatPurchasePanel({ initialSeats = 10 }: { initialSeats?: number
   return (
     <div className="space-y-2">
       <label className="block text-[12px] text-muted">
-        Anzahl Plätze (Studierende)
+        {t.count}
         <input
           type="number"
           min={1}
@@ -140,7 +148,7 @@ export function SeatPurchasePanel({ initialSeats = 10 }: { initialSeats?: number
       {quote?.needsMode ? (
         <fieldset className="space-y-1.5 rounded-sm border border-border p-2.5">
           <legend className="px-1 text-[12px] text-muted">
-            Ihr Zentrum hat aktive Plätze bis {date(quote.activeEnd!)}
+            {t.activeUntil(date(quote.activeEnd!))}
           </legend>
           <label className="flex cursor-pointer items-start gap-2 text-[12px]">
             <input
@@ -151,8 +159,7 @@ export function SeatPurchasePanel({ initialSeats = 10 }: { initialSeats?: number
               className="mt-0.5"
             />
             <span>
-              <strong>Nächste Periode verlängern</strong> — beginnt am{" "}
-              {date(quote.lastEnd!)}, 30 Tage, voller Preis.
+              <strong>{t.renewTitle}</strong> — {t.renewText(date(quote.lastEnd!))}
             </span>
           </label>
           <label className="flex cursor-pointer items-start gap-2 text-[12px]">
@@ -164,8 +171,7 @@ export function SeatPurchasePanel({ initialSeats = 10 }: { initialSeats?: number
               className="mt-0.5"
             />
             <span>
-              <strong>Zusätzliche Plätze</strong> — ab heute bis {date(quote.activeEnd!)},
-              anteilig berechnet.
+              <strong>{t.addTitle}</strong> — {t.addText(date(quote.activeEnd!))}
             </span>
           </label>
         </fieldset>
@@ -185,25 +191,21 @@ export function SeatPurchasePanel({ initialSeats = 10 }: { initialSeats?: number
           </p>
           <p className="mt-1 text-muted">
             {quote.mode === "ADD"
-              ? `${seats} zusätzliche Plätze von heute bis ${date(quote.expiresAt!)} (${quote.billedDays} Tage, anteilig).`
+              ? t.quoteAdd(seats, date(quote.expiresAt!), quote.billedDays!)
               : quote.mode === "RENEW"
-                ? `${seats} Plätze vom ${date(quote.startsAt!)} bis ${date(quote.expiresAt!)} (30 Tage).`
-                : `${seats} Plätze für 30 Tage ab heute (bis ${date(quote.expiresAt!)}).`}
-            {" "}
-            {quote.credits} Credits werden dem Pool{" "}
+                ? t.quoteRenew(seats, date(quote.startsAt!), date(quote.expiresAt!))
+                : t.quoteNew(seats, date(quote.expiresAt!))}{" "}
             {quote.creditsDeferred && quote.creditsAt
-              ? `zu Beginn der neuen Periode (${date(quote.creditsAt)}) gutgeschrieben.`
-              : "sofort gutgeschrieben."}
+              ? t.creditsLater(quote.credits!, date(quote.creditsAt))
+              : t.creditsNow(quote.credits!)}
           </p>
         </div>
       ) : null}
-      {mustChoose ? (
-        <p className="text-[12px] text-muted">Bitte eine Option wählen, um den Preis zu sehen.</p>
-      ) : null}
-      {waiting && !mustChoose ? <p className="text-[12px] text-muted">Preis wird berechnet…</p> : null}
+      {mustChoose ? <p className="text-[12px] text-muted">{t.choose}</p> : null}
+      {waiting && !mustChoose ? <p className="text-[12px] text-muted">{t.computing}</p> : null}
 
-      <label lang="fr" className="block text-[12px] text-muted">
-        Numéro Orange Money
+      <label className="block text-[12px] text-muted">
+        {pay.phone}
         <input
           type="tel"
           inputMode="tel"
@@ -215,23 +217,23 @@ export function SeatPurchasePanel({ initialSeats = 10 }: { initialSeats?: number
         />
       </label>
       <Button variant="primary" className="w-full" disabled={!canPay} onClick={() => void buy("camerpay")}>
-        {busy === "camerpay" ? "Weiterleitung…" : "Orange Money (Kamerun)"}
+        {busy === "camerpay" ? pay.redirecting : "Orange Money"}
       </Button>
       {providers?.stripe ? (
         <Button variant="secondary" className="w-full" disabled={!canPay} onClick={() => void buy("stripe")}>
-          {busy === "stripe" ? "Weiterleitung…" : "Mit Karte zahlen"}
+          {busy === "stripe" ? pay.redirecting : pay.card}
         </Button>
       ) : null}
       {providers?.flutterwave ? (
         <Button variant="secondary" className="w-full" disabled={!canPay} onClick={() => void buy("flutterwave")}>
-          {busy === "flutterwave" ? "Weiterleitung…" : "Mobile Money / Afrika"}
+          {busy === "flutterwave" ? pay.redirecting : pay.flutterwave}
         </Button>
       ) : null}
-      <p lang="fr" className="text-[12px] text-muted">
-        En payant, vous acceptez les{" "}
-        <Link href="/cgv" className="underline underline-offset-2">conditions de vente</Link>{" "}
-        et la politique de{" "}
-        <Link href="/remboursement" className="underline underline-offset-2">remboursement et crédits</Link>.
+      <p className="text-[12px] text-muted">
+        {pay.acceptBefore}{" "}
+        <Link href="/cgv" className="underline underline-offset-2">{pay.terms}</Link>{" "}
+        {pay.and}{" "}
+        <Link href="/remboursement" className="underline underline-offset-2">{pay.refund}</Link>.
       </p>
       {error ? <p className="text-[12px] text-danger">{error}</p> : null}
     </div>

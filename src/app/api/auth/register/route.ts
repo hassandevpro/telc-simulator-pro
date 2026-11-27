@@ -6,6 +6,8 @@ import { sendVerificationEmail } from "@/lib/email";
 import { createVerificationToken } from "@/lib/verification";
 import { clientIp } from "@/lib/rate-limit";
 import { enforceRateLimit } from "@/lib/rate-limit-shared";
+import { requestLocale } from "@/i18n/config";
+import { auth } from "@/i18n/messages/auth";
 
 const registerSchema = z.object({
   name: z.string().min(2).max(100),
@@ -22,12 +24,13 @@ const registerSchema = z.object({
 
 /** Inscription candidat : validation Zod, unicité e-mail, hash bcrypt. */
 export async function POST(request: Request) {
+  const t = auth[requestLocale(request)].api;
   // Anti-abus : 5 inscriptions / heure / IP (compteur partagé, cf.
   // lib/rate-limit-shared.ts).
   const limited = await enforceRateLimit(`register:ip:${clientIp(request)}`, 5, 60 * 60_000);
   if (!limited.allowed) {
     return NextResponse.json(
-      { error: "Zu viele Versuche. Bitte später erneut versuchen." },
+      { error: t.tooMany },
       { status: 429, headers: { "Retry-After": String(limited.retryAfterSeconds) } },
     );
   }
@@ -36,10 +39,7 @@ export async function POST(request: Request) {
   const parsed = registerSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(
-      {
-        error:
-          "Ungültige Angaben. Passwort: mindestens 8 Zeichen; bitte auch eine gültige Telefonnummer angeben.",
-      },
+      { error: t.invalidRegistration },
       { status: 400 },
     );
   }
@@ -74,7 +74,7 @@ export async function POST(request: Request) {
         );
       }
       return NextResponse.json(
-        { error: "Diese E-Mail-Adresse ist bereits registriert." },
+        { error: t.alreadyRegistered },
         { status: 409 },
       );
     }
@@ -107,7 +107,7 @@ export async function POST(request: Request) {
     );
   } catch {
     return NextResponse.json(
-      { error: "Registrierung derzeit nicht möglich." },
+      { error: t.registrationUnavailable },
       { status: 500 },
     );
   }
