@@ -2,8 +2,8 @@ import "server-only";
 
 /**
  * Envoi d'e-mails transactionnels via Resend.
- * Non configuré (RESEND_API_KEY absent) : on JOURNALISE le lien au lieu
- * d'envoyer — le flux reste testable en local sans compte e-mail.
+ * Non configuré (RESEND_API_KEY absent) : rien n'est envoyé. Hors
+ * production, le lien est journalisé pour que le flux reste testable.
  * Variables d'environnement :
  *  - RESEND_API_KEY : clé API Resend.
  *  - EMAIL_FROM     : expéditeur vérifié (ex. "TELC Simulator <no-reply@ton-domaine>").
@@ -21,8 +21,11 @@ async function send(options: {
 }): Promise<void> {
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) {
+    // Le texte contient des liens à jeton (mot de passe, vérification) : il
+    // n'est écrit que hors production.
+    const body = process.env.NODE_ENV === "production" ? "" : `\n${options.text}`;
     console.log(
-      `[email] (non envoyé — RESEND_API_KEY manquante) → ${options.to} : ${options.subject}\n${options.text}`,
+      `[email] (non envoyé — RESEND_API_KEY manquante) → ${options.to} : ${options.subject}${body}`,
     );
     return;
   }
