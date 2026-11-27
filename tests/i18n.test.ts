@@ -9,6 +9,7 @@ import { auth } from "@/i18n/messages/auth";
 import { center } from "@/i18n/messages/center";
 import { common } from "@/i18n/messages/common";
 import { email } from "@/i18n/messages/email";
+import { faq } from "@/i18n/messages/faq";
 import { landing } from "@/i18n/messages/landing";
 import { preparation } from "@/i18n/messages/preparation";
 import { pricing } from "@/i18n/messages/pricing";
@@ -41,7 +42,7 @@ function shape(value: unknown, path: string): string[] {
 }
 
 test("les deux langues ont exactement les mêmes textes", () => {
-  for (const [name, dictionary] of Object.entries({ account, auth, center, common, email, landing, preparation, pricing })) {
+  for (const [name, dictionary] of Object.entries({ account, auth, center, common, email, faq, landing, preparation, pricing })) {
     assert.deepEqual(shape(dictionary.de, name), shape(dictionary.fr, name), name);
   }
 });

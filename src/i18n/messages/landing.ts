@@ -163,7 +163,7 @@ const de: typeof fr = {
       a: "Er wird nicht automatisch korrigiert. Die geschlossenen Aufgaben werden direkt nach der Abgabe ausgewertet.",
     },
   ],
-  allQuestions: "Alle Fragen (auf Französisch)",
+  allQuestions: "Alle Fragen",
   finalTitle: "Sehen Sie vor dem Prüfungstag, wo Sie stehen.",
   whatsapp: "Fragen? WhatsApp",
   whatsappText: "Hallo, ich habe eine Frage zu TELC Simulator Pro.",

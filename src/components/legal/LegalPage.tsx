@@ -15,15 +15,18 @@ export function Fill({ field }: { field: LegalField }) {
 export function LegalPage({
   title,
   dated = false,
+  lang = "fr",
   children,
 }: {
   title: string;
   /** Affiche la date d'entrée en vigueur (textes contractuels). */
   dated?: boolean;
+  /** Les textes contractuels n'existent qu'en français. */
+  lang?: "fr" | "de";
   children: React.ReactNode;
 }) {
   return (
-    <article lang="fr" className="mx-auto max-w-2xl break-words">
+    <article lang={lang} className="mx-auto max-w-2xl break-words">
       <h1 className="text-xl font-semibold">{title}</h1>
       {dated ? (
         <p className="mt-1 text-[12px] text-muted">

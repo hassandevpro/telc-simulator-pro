@@ -4,20 +4,23 @@
  */
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
-import test from "node:test";
-import { createElement, type ComponentType } from "react";
+import test, { mock } from "node:test";
+import type { ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { PLAN_CREDITS } from "@/config/credits";
 import { LEGAL_FIELDS, LEGAL_INFO, LEGAL_PAGES, missingLegalFields } from "@/config/legal";
 import { PLAN_DEFINITIONS } from "@/config/plans";
 import { PLAN_PRICES } from "@/config/pricing";
 
+// Hors requête, pas de cookie : un visiteur sans préférence reçoit le français.
+mock.module("@/i18n/server", { namedExports: { getLocale: async () => "fr" } });
+
 async function html(route: string): Promise<string> {
   const page = (await import(`../src/app/(marketing)${route}/page`)) as {
-    default: ComponentType;
+    default: () => ReactElement | Promise<ReactElement>;
   };
   // Entités et espaces insécables ramenés à du texte simple.
-  return renderToStaticMarkup(createElement(page.default))
+  return renderToStaticMarkup(await page.default())
     .replace(/<!-- -->/g, "")
     .replace(/&#x27;/g, "'")
     .replace(/[  ]/g, " ");
