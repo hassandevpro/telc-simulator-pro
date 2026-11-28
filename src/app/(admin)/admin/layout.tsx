@@ -50,6 +50,9 @@ export default async function AdminLayout({
             <Link href="/admin/payments" className="hover:text-foreground">
               Paiements
             </Link>
+            <Link href="/admin/parcours" className="hover:text-foreground">
+              Parcours
+            </Link>
             <Link href="/admin/relances" className="hover:text-foreground">
               Relances
             </Link>

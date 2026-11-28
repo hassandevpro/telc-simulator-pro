@@ -46,7 +46,14 @@ const result = spawnSync(
   {
     cwd: root,
     stdio: "inherit",
-    env: { ...process.env, TSX_TSCONFIG_PATH: "tsconfig.test.json" },
+    env: {
+      ...process.env,
+      TSX_TSCONFIG_PATH: "tsconfig.test.json",
+      // Pendant les tests, aucune autre base que celle de test n'est visible.
+      ...(process.env.TEST_DATABASE_URL
+        ? { DATABASE_URL: process.env.TEST_DATABASE_URL }
+        : {}),
+    },
   },
 );
 

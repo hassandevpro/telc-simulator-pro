@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { alertPaymentProblem } from "@/lib/alerts";
 import { hasCronSecret } from "@/lib/cron-auth";
 import { db } from "@/lib/db";
 import { RECONCILE_WINDOW_HOURS } from "@/config/payments";
@@ -51,6 +52,12 @@ export async function GET(request: Request) {
       counts.errors += 1;
       console.error("[cron/reconcile-payments]", providerRef, cause);
     }
+  }
+  if (counts.errors > 0 || counts.unavailable > 0) {
+    await alertPaymentProblem(
+      "reconciliation",
+      `erreurs=${counts.errors}, injoignables=${counts.unavailable}, vérifiés=${counts.checked}`,
+    );
   }
   return NextResponse.json(counts);
 }

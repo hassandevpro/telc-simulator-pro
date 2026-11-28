@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createHmac } from "node:crypto";
+import { alertPaymentProblem } from "@/lib/alerts";
 import { db } from "@/lib/db";
 import {
   activateVerifiedCamerPayPayment,
@@ -176,6 +177,7 @@ export async function POST(request: Request) {
   // 5xx (défaut de configuration serveur) plutôt que de laisser passer.
   if (!process.env.CAMERPAY_WEBHOOK_SECRET) {
     console.error("[camerpay/webhook] CAMERPAY_WEBHOOK_SECRET absente");
+    await alertPaymentProblem("webhook-config");
     return NextResponse.json({ error: "Nicht konfiguriert." }, { status: 500 });
   }
 
@@ -199,6 +201,7 @@ export async function POST(request: Request) {
   const callback = parseCallback(raw, contentType);
   if (!callback) {
     trace("2-parse-echec", { contentType });
+    await alertPaymentProblem("webhook-format");
     return NextResponse.json({ error: "Ungültiger Payload." }, { status: 400 });
   }
 
@@ -238,6 +241,8 @@ export async function POST(request: Request) {
             )
           : null,
     });
+    // Appel non authentifié : aucun de ses champs n'est repris dans l'alerte.
+    await alertPaymentProblem("webhook-signature");
     return NextResponse.json({ error: "Signatur ungültig." }, { status: 401 });
   }
   trace("3-hmac", { valid: true, composition: "uuid|invoice_id|status|amount" });
@@ -265,6 +270,7 @@ export async function POST(request: Request) {
 
   if (!payment) {
     console.warn("[camerpay/webhook] facture inconnue", callback.invoiceId);
+    await alertPaymentProblem("webhook-facture-inconnue", callback.invoiceId);
     return NextResponse.json({ error: "Unbekannte Rechnung." }, { status: 404 });
   }
 
@@ -275,6 +281,7 @@ export async function POST(request: Request) {
       "[camerpay/webhook] uuid incohérent pour la facture",
       callback.invoiceId,
     );
+    await alertPaymentProblem("webhook-uuid", callback.invoiceId);
     return NextResponse.json({ error: "Transaktion inkonsistent." }, { status: 409 });
   }
 
@@ -294,6 +301,7 @@ export async function POST(request: Request) {
     if (isCamerPayDead(status) && payment.status === "PENDING") {
       const dead = await getCamerPayTransaction(callback.uuid);
       if (!dead) {
+        await alertPaymentProblem("statut-indisponible", callback.invoiceId);
         return NextResponse.json({ error: "Vorübergehend nicht verfügbar." }, { status: 503 });
       }
       const links = camerPayLinks(payment, callback.uuid, dead);
@@ -324,6 +332,7 @@ export async function POST(request: Request) {
     // 503 pour que CamerPay puisse rejouer — surtout pas 200, qui clôturerait
     // définitivement un paiement peut-être valide.
     console.error("[camerpay/webhook] /status indisponible", callback.invoiceId);
+    await alertPaymentProblem("statut-indisponible", callback.invoiceId);
     return NextResponse.json({ error: "Vorübergehend nicht verfügbar." }, { status: 503 });
   }
 
@@ -346,12 +355,18 @@ export async function POST(request: Request) {
       "[camerpay/webhook] vérification serveur en échec",
       callback.invoiceId,
     );
+    await alertPaymentProblem("verification-refusee", callback.invoiceId);
     return NextResponse.json({ received: true, activated: false });
   }
 
   // Activation — idempotente par construction (cf. lib/billing.ts). Un
   // paiement déjà SUCCESS est un no-op.
-  await activateVerifiedCamerPayPayment(payment, callback.uuid);
+  try {
+    await activateVerifiedCamerPayPayment(payment, callback.uuid);
+  } catch (cause) {
+    await alertPaymentProblem("activation-echec", payment.providerRef);
+    throw cause; // Réponse en erreur : CamerPay pourra rejouer.
+  }
 
   trace("7-final", {
     invoice_id: payment.providerRef,

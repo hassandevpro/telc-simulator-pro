@@ -130,6 +130,22 @@ export async function sendRenewalReminderEmail(
   });
 }
 
+/** Alerte d'exploitation, en texte simple, à l'adresse de l'exploitant. */
+export async function sendOperatorAlertEmail(
+  to: string,
+  subject: string,
+  lines: string[],
+): Promise<void> {
+  const escape = (value: string) =>
+    value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  await send({
+    to,
+    subject,
+    html: `<p>${lines.map(escape).join("<br>")}</p>`,
+    text: lines.join("\n"),
+  });
+}
+
 /** Lien de réinitialisation du mot de passe. */
 export async function sendPasswordResetEmail(
   to: string,

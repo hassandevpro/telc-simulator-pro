@@ -54,4 +54,7 @@
 - [ ] Les deux tâches planifiées apparaissent dans Vercel et répondent
 - [ ] Examen complet sur un vrai téléphone, avec une connexion mobile
 - [ ] Lighthouse mobile sur le vrai domaine : accueil et tarifs à 80 ou plus
-- [ ] Décider de la mesure du parcours d'achat et des alertes de panne
+- [ ] `ALERT_EMAIL` renseignée ; vérifier la réception d'une alerte (par exemple
+      un appel du webhook sans signature valide)
+- [ ] *Administration → Utilisateurs* : corriger les accès payants « sans
+      échéance » accordés par erreur

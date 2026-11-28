@@ -29,6 +29,13 @@ export function selectTestDatabase(): void {
   if (/supabase\.co|pooler\.supabase|amazonaws\.com/i.test(TEST_DATABASE_URL)) {
     throw new Error("TEST_DATABASE_URL ressemble à une base hébergée : refus.");
   }
+  // Un import statique qui atteint @/lib/db s'exécute avant cette fonction :
+  // le client viserait alors DATABASE_URL, que les tests VIDERAIENT.
+  if ((globalThis as { prisma?: unknown }).prisma) {
+    throw new Error(
+      "@/lib/db est déjà chargé : importez dynamiquement, après selectTestDatabase().",
+    );
+  }
   process.env.DATABASE_URL = TEST_DATABASE_URL;
 }
 
@@ -36,6 +43,16 @@ type Db = typeof import("@/lib/db").db;
 
 /** Vide toutes les tables applicatives (base de test uniquement). */
 export async function resetDatabase(db: Db): Promise<void> {
+  // Dernier verrou avant effacement : la base CONNECTÉE doit être celle de test.
+  const expected = TEST_DATABASE_URL
+    ? decodeURIComponent(new URL(TEST_DATABASE_URL).pathname.slice(1))
+    : "";
+  const [row] = await db.$queryRawUnsafe<{ name: string }[]>(
+    "SELECT current_database()::text AS name",
+  );
+  if (!expected || row?.name !== expected) {
+    throw new Error("Effacement refusé : la base connectée n'est pas la base de test.");
+  }
   await db.$executeRawUnsafe(
     'TRUNCATE "Answer", "Result", "ExamSession", "Question", "ExamPart", "Exam", ' +
       '"Payment", "AccessAdjustment", "RenewalReminder", "CenterSeatGrant", "Center", "VerificationToken", "LessonProgress", "User" CASCADE',

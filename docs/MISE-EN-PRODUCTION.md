@@ -34,6 +34,7 @@ figées au **build**. Ne jamais copier les valeurs de production dans *Preview*.
 | `CAMERPAY_WEBHOOK_SECRET` | Identique à celui du compte CamerPay |
 | `CRON_SECRET` | Long et aléatoire ; sans lui la réconciliation planifiée est refusée |
 | `RESEND_API_KEY` | Sans elle **aucun e-mail ne part** (mot de passe, vérification, reçu) |
+| `ALERT_EMAIL` | Adresse qui reçoit les alertes de paiement ; vide : aucune alerte |
 | `EMAIL_FROM` | Expéditeur sur un domaine vérifié dans Resend |
 
 ### Recommandées ou selon les fonctions utilisées

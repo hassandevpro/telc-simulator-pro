@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { alertPaymentProblem } from "@/lib/alerts";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { creditsForPlan } from "@/config/credits";
@@ -62,9 +63,12 @@ export async function GET(request: Request) {
     dueForCheck(ref, now)
   ) {
     try {
-      await reconcileCamerPayPayment(ref);
+      if ((await reconcileCamerPayPayment(ref)) === "unavailable") {
+        await alertPaymentProblem("reconciliation", ref);
+      }
     } catch (cause) {
       console.error("[payments/status] réconciliation", cause);
+      await alertPaymentProblem("reconciliation", ref);
     }
     payment = (await find()) ?? payment;
   }
