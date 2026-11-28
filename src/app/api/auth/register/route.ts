@@ -4,6 +4,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { sendVerificationEmail } from "@/lib/email";
 import { createVerificationToken } from "@/lib/verification";
+import { emailVerificationRequired } from "@/lib/auth-policy";
 
 const registerSchema = z.object({
   name: z.string().min(2).max(100),
@@ -47,8 +48,10 @@ export async function POST(request: Request) {
     // EMAIL_VERIFICATION_REQUIRED="true" (à mettre quand Resend + domaine
     // d'envoi sont prêts). Par défaut, le compte est créé déjà vérifié et
     // la connexion est immédiate — on ne bloque personne faute d'e-mail.
-    const verificationRequired =
-      process.env.EMAIL_VERIFICATION_REQUIRED === "true";
+    // Lecture centralisée (lib/auth-policy) : la connexion applique
+    // exactement le même critère, il ne peut donc pas y avoir de compte créé
+    // « déjà vérifié » d'un côté et refusé de l'autre.
+    const verificationRequired = emailVerificationRequired();
 
     await db.user.create({
       data: {

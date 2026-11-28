@@ -5,6 +5,11 @@ import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { db } from "./db";
 import { authConfig } from "./auth.config";
+import {
+  canSignInWithPassword,
+  decideGoogleLink,
+  emailVerificationRequired,
+} from "./auth-policy";
 
 const credentialsSchema = z.object({
   email: z.email(),
@@ -24,9 +29,13 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     // Connexion / inscription via Google (OAuth). Le compte est créé ou
     // rattaché dans le callback signIn (voir ci-dessous) : stratégie JWT,
     // sans adapter Prisma, donc c'est nous qui gérons l'upsert en base.
-    Google({
-      allowDangerousEmailAccountLinking: true,
-    }),
+    //
+    // `allowDangerousEmailAccountLinking` a été RETIRÉ. Deux raisons :
+    //  - sans adapter de base, l'option ne pilotait rien : NextAuth ne tient
+    //    aucune table Account ici, la liaison est faite par notre callback
+    //    signIn. La laisser laissait croire à une protection inexistante ;
+    //  - la vraie garde vit désormais dans decideGoogleLink (lib/auth-policy).
+    Google({}),
     Credentials({
       name: "Identifiants",
       credentials: {
@@ -52,12 +61,14 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         );
         if (!valid) return null;
 
-        // Connexion refusée tant que l'e-mail n'est pas confirmé — UNIQUEMENT
-        // si la vérification est activée (EMAIL_VERIFICATION_REQUIRED="true").
-        // Sinon on ne bloque pas (pas encore d'envoi d'e-mails opérationnel).
+        // Connexion refusée tant que l'e-mail n'est pas confirmé — uniquement
+        // si la vérification est exigée. Décision extraite dans auth-policy
+        // pour être testable sans démarrer NextAuth.
         if (
-          process.env.EMAIL_VERIFICATION_REQUIRED === "true" &&
-          !user.emailVerified
+          !canSignInWithPassword({
+            verificationRequired: emailVerificationRequired(),
+            emailVerified: user.emailVerified,
+          })
         ) {
           return null;
         }
@@ -82,25 +93,56 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
      * `user.id/role/plan` avec les valeurs EN BASE pour que le JWT porte
      * notre identifiant interne (et non le « sub » Google).
      */
-    async signIn({ user, account }) {
+    async signIn({ user, account, profile }) {
       if (account?.provider !== "google") return true;
       const email = user.email?.toLowerCase();
       if (!email) return false;
 
-      const existing = await db.user.findUnique({ where: { email } });
+      const existing = await db.user.findUnique({
+        where: { email },
+        select: { id: true, passwordHash: true, emailVerified: true },
+      });
+
+      const decision = decideGoogleLink({
+        // Claim standard OpenID. Google ne le met à true que s'il a lui-même
+        // vérifié l'adresse (comptes Workspace ou Gmail confirmés).
+        googleEmailVerified: (profile as { email_verified?: boolean } | undefined)
+          ?.email_verified,
+        existing,
+      });
+
+      if (decision.kind === "refuse") {
+        // Aucune écriture, aucune session. On renvoie vers la connexion avec
+        // un motif : la personne doit d'abord confirmer son adresse par le
+        // lien reçu à l'inscription. Le refus est journalisé SANS l'adresse
+        // (donnée personnelle) — seul le motif importe pour le diagnostic.
+        console.warn("[auth/google] liaison refusée :", decision.reason);
+        return `/login?error=${decision.reason}`;
+      }
+
+      // NOTE : aucune mise à jour du compte existant ici. Ni plan, ni crédits,
+      // ni rôle, ni date d'expiration — une connexion ne doit jamais modifier
+      // les droits. Seule la CRÉATION écrit, et seulement si le compte
+      // n'existe pas.
       const dbUser =
-        existing ??
-        (await db.user.create({
-          data: {
-            email,
-            name: user.name ?? email.split("@")[0],
-            passwordHash: null,
-            role: "STUDENT",
-            plan: "FREE",
-            // Compte Google : e-mail déjà vérifié par Google.
-            emailVerified: new Date(),
-          },
-        }));
+        decision.kind === "create"
+          ? await db.user.create({
+              data: {
+                email,
+                name: user.name ?? email.split("@")[0],
+                passwordHash: null,
+                role: "STUDENT",
+                plan: "FREE",
+                // Adresse attestée par Google (claim email_verified vérifié
+                // ci-dessus) : inutile de redemander une confirmation.
+                emailVerified: new Date(),
+              },
+              select: { id: true, role: true, plan: true },
+            })
+          : await db.user.findUniqueOrThrow({
+              where: { id: decision.userId },
+              select: { id: true, role: true, plan: true },
+            });
 
       // On propage l'identité interne vers le JWT (callback jwt).
       user.id = dbUser.id;

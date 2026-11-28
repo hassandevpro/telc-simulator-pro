@@ -21,6 +21,16 @@ async function send(options: {
 }): Promise<void> {
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) {
+    // Le corps contient le lien de confirmation, donc le JETON en clair.
+    // On ne l'écrit QU'EN DÉVELOPPEMENT, où il remplace la boîte mail ; en
+    // production un jeton journalisé serait un jeton divulgué (les logs
+    // Vercel sont lisibles par tout membre de l'équipe).
+    if (process.env.NODE_ENV === "production") {
+      console.warn(
+        "[email] non envoyé : RESEND_API_KEY manquante (contenu non journalisé)",
+      );
+      return;
+    }
     console.log(
       `[email] (non envoyé — RESEND_API_KEY manquante) → ${options.to} : ${options.subject}\n${options.text}`,
     );

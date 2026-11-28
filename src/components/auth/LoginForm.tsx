@@ -29,6 +29,8 @@ export function LoginForm() {
   const [resendInfo, setResendInfo] = useState<string | null>(null);
 
   const verifyState = searchParams.get("verify");
+  // Motif d un refus de liaison Google (voir lib/auth-policy).
+  const linkError = searchParams.get("error");
 
   const {
     register,
@@ -85,6 +87,23 @@ export function LoginForm() {
         <p className="mt-3 rounded-sm border border-danger px-3 py-2 text-[12px] text-danger">
           Der Bestätigungslink ist ungültig oder abgelaufen. Melden Sie sich an
           und fordern Sie einen neuen Link an.
+        </p>
+      ) : null}
+
+      {/* Liaison Google refusée : un compte à mot de passe existe sur cette
+          adresse, mais elle n'a jamais été confirmée. */}
+      {linkError === "local-account-unverified" ? (
+        <p className="mt-3 rounded-sm border border-danger px-3 py-2 text-[12px] text-danger">
+          Für diese E-Mail-Adresse existiert bereits ein Konto mit Passwort,
+          das noch nicht bestätigt wurde. Bestätigen Sie zuerst die Adresse
+          über den Link aus der Registrierungs-E-Mail — unten können Sie einen
+          neuen Link anfordern.
+        </p>
+      ) : null}
+      {linkError === "google-email-unverified" ? (
+        <p className="mt-3 rounded-sm border border-danger px-3 py-2 text-[12px] text-danger">
+          Google hat diese E-Mail-Adresse nicht als bestätigt gemeldet. Die
+          Anmeldung mit Google ist damit nicht möglich.
         </p>
       ) : null}
 
