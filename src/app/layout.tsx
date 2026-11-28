@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { siteUrl } from "@/config/site";
 import { LocaleProvider } from "@/i18n/LocaleProvider";
 import { getLocale } from "@/i18n/server";
 import { common } from "@/i18n/messages/common";
@@ -6,8 +7,19 @@ import "./globals.css";
 
 /** Titre et description dans la langue du visiteur (français par défaut). */
 export async function generateMetadata(): Promise<Metadata> {
-  const t = common[await getLocale()].meta;
-  return { title: "TELC Simulator Pro", description: t.description };
+  const locale = await getLocale();
+  return {
+    // Rend absolues les adresses relatives (image de partage, adresse canonique).
+    metadataBase: new URL(siteUrl()),
+    title: "TELC Simulator Pro",
+    description: common[locale].meta.description,
+    openGraph: {
+      type: "website",
+      siteName: "TELC Simulator Pro",
+      locale: locale === "de" ? "de_DE" : "fr_FR",
+    },
+    twitter: { card: "summary_large_image" },
+  };
 }
 
 /**

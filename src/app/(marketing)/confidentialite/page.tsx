@@ -3,6 +3,9 @@ import Link from "next/link";
 import { Fill, LegalPage, Section } from "@/components/legal/LegalPage";
 
 export const metadata: Metadata = {
+  description:
+    "Données collectées, usage, prestataires, cookies et droits des utilisateurs du simulateur.",
+  alternates: { canonical: "/confidentialite" },
   title: "Politique de confidentialité — TELC Simulator Pro",
 };
 

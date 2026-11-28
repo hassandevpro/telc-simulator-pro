@@ -7,6 +7,9 @@ import { CENTER_SEAT_PRICE, PLAN_PRICES } from "@/config/pricing";
 import { formatAmountFr } from "@/lib/payments/payment-state";
 
 export const metadata: Metadata = {
+  description:
+    "Conditions d’utilisation et de vente du simulateur : offres, paiement, crédits et durée d’accès.",
+  alternates: { canonical: "/cgv" },
   title: "Conditions générales d’utilisation et de vente — TELC Simulator Pro",
 };
 

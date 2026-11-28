@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Card } from "@/components/ui";
 import { whatsappLink } from "@/config/contact";
@@ -8,6 +9,7 @@ import { auth } from "@/lib/auth";
 import { formatAmountFr } from "@/lib/payments/payment-state";
 import { LESSONS, TRACKS } from "@/content/vorbereitung";
 import { landing } from "@/i18n/messages/landing";
+import { system } from "@/i18n/messages/system";
 import { preparation } from "@/i18n/messages/preparation";
 import { getLocale } from "@/i18n/server";
 
@@ -27,6 +29,11 @@ const primary =
 const secondary =
   "inline-flex items-center justify-center rounded-sm border border-border bg-background px-4 py-3 text-[14px] font-medium hover:bg-surface";
 const heading = "text-[13px] font-semibold uppercase tracking-wide text-muted";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = system[await getLocale()].seo.home;
+  return { title: t.title, description: t.description, alternates: { canonical: "/" } };
+}
 
 /** Landing — même langage visuel que le simulateur : sobre, dense, sans effets. */
 export default async function LandingPage() {

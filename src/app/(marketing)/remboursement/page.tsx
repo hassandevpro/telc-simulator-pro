@@ -5,6 +5,9 @@ import { PLAN_CREDITS } from "@/config/credits";
 import { PLAN_PRICES } from "@/config/pricing";
 
 export const metadata: Metadata = {
+  description:
+    "Quand un crédit est utilisé, dans quels cas il est restitué et comment demander un remboursement.",
+  alternates: { canonical: "/remboursement" },
   title: "Remboursement et crédits — TELC Simulator Pro",
 };
 

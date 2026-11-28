@@ -25,6 +25,7 @@ export async function generateMetadata({
   return {
     title: t.lessonMetaTitle(lesson.title, lesson.levels.join("/")),
     description: lesson.subtitle,
+    alternates: { canonical: `/vorbereitung/${lesson.slug}` },
   };
 }
 

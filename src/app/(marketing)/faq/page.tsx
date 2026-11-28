@@ -9,7 +9,8 @@ import { faq } from "@/i18n/messages/faq";
 import { getLocale } from "@/i18n/server";
 
 export async function generateMetadata(): Promise<Metadata> {
-  return { title: faq[await getLocale()].metaTitle };
+  const t = faq[await getLocale()];
+  return { title: t.metaTitle, description: t.metaDescription, alternates: { canonical: "/faq" } };
 }
 
 export default async function FaqPage() {

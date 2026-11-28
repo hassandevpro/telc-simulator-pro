@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Card } from "@/components/ui";
 import { PlanCheckout } from "@/components/marketing/PlanCheckout";
 import { CenterPurchase } from "@/components/marketing/CenterPurchase";
@@ -9,6 +10,7 @@ import { premiumActiveUntil } from "@/lib/plan-purchase";
 import { db } from "@/lib/db";
 import { secondaryProviders } from "@/lib/payments/availability";
 import { pricing } from "@/i18n/messages/pricing";
+import { system } from "@/i18n/messages/system";
 import { getLocale } from "@/i18n/server";
 
 /** Prix EUR (secondaire) d'un plan, formaté « 9,90 € ». */
@@ -16,6 +18,11 @@ function eurLabel(id: string): string {
   const eur =
     id === "CENTER" ? CENTER_SEAT_PRICE.eur : PLAN_PRICES[id as PayablePlan]?.eur;
   return eur === undefined ? "" : `${eur.toFixed(2).replace(".", ",")} €`;
+}
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = system[await getLocale()].seo.pricing;
+  return { title: t.title, description: t.description, alternates: { canonical: "/pricing" } };
 }
 
 /** Tarifs — Student / Premium / Center, depuis config/plans.ts. */

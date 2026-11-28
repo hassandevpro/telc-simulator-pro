@@ -4,7 +4,11 @@ import { Fill, LegalPage, Section } from "@/components/legal/LegalPage";
 import { WHATSAPP_DISPLAY, whatsappLink } from "@/config/contact";
 import { LEGAL_INFO } from "@/config/legal";
 
-export const metadata: Metadata = { title: "Contact — TELC Simulator Pro" };
+export const metadata: Metadata = {
+  title: "Contact — TELC Simulator Pro",
+  description: "Une question sur un paiement, un compte ou un examen ? Écrivez-nous sur WhatsApp.",
+  alternates: { canonical: "/contact" },
+};
 
 export default function ContactPage() {
   const email = LEGAL_INFO.contactEmail?.trim();

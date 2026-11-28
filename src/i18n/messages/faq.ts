@@ -11,6 +11,7 @@ export interface FaqItem {
 const fr = {
   title: "Questions fréquentes",
   metaTitle: "Questions fréquentes — TELC Simulator Pro",
+  metaDescription: "Démo gratuite, crédits, paiement Mobile Money, déroulement de l’examen : les réponses aux questions courantes.",
   items: (v: { notAffiliated: string; demoCredits: number; days: number; mtn: boolean }): FaqItem[] => [
     {
       q: "Est-ce un site officiel de telc ?",
@@ -65,6 +66,7 @@ const fr = {
 const de: typeof fr = {
   title: "Häufige Fragen",
   metaTitle: "Häufige Fragen — TELC Simulator Pro",
+  metaDescription: "Kostenlose Demo, Credits, Bezahlung mit Mobile Money, Ablauf der Prüfung: Antworten auf häufige Fragen.",
   items: (v) => [
     {
       q: "Ist das eine offizielle telc-Website?",

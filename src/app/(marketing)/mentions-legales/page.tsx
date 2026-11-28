@@ -5,6 +5,9 @@ import { NOT_AFFILIATED_FR } from "@/config/legal";
 import { WHATSAPP_DISPLAY } from "@/config/contact";
 
 export const metadata: Metadata = {
+  description:
+    "Éditeur, hébergement et contact du simulateur d’entraînement à l’examen telc.",
+  alternates: { canonical: "/mentions-legales" },
   title: "Mentions légales — TELC Simulator Pro",
 };
 
