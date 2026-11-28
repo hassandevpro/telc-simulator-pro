@@ -65,18 +65,7 @@ export async function adjustAccess(input: AdjustInput): Promise<AdjustResult> {
     }
     return await db.$transaction((tx) => apply(tx, input, reason), { timeout: 15_000 });
   } catch (cause) {
-    if (cause instanceof Refusal) {
-      return { ok: false, status: cause.status, code: cause.code, error: cause.message };
-    }
-    if ((cause as { code?: string })?.code === "P2002") {
-      return {
-        ok: false,
-        status: 409,
-        code: "ALREADY_APPLIED",
-        error: "Cet ajustement a déjà été appliqué.",
-      };
-    }
-    throw cause;
+    return refusalResult(cause);
   }
 }
 
@@ -248,6 +237,138 @@ async function apply(
     },
   });
   return { ok: true, days: appliedDays, credits: appliedCredits, planAfter: plan, expiresAfter: expiresAt };
+}
+
+export interface ManualAccessInput {
+  userId: string;
+  adminId: string;
+  requestId: string;
+  reason: string;
+  change:
+    | { action: "grant"; plan: "STUDENT" | "PREMIUM"; days: number; credits: number }
+    | { action: "remove" };
+}
+
+/**
+ * Accès accordé ou retiré SANS paiement sur le site (vente hors ligne, geste,
+ * erreur à corriger). Aucun paiement n'est créé : le journal porte la
+ * référence « manuel:<requestId> ».
+ *  - un accès accordé a toujours une date de fin ;
+ *  - un accès en cours est prolongé, jamais rétrogradé ;
+ *  - le retrait remet l'offre à FREE et ne touche pas aux crédits.
+ */
+export async function setManualAccess(input: ManualAccessInput): Promise<AdjustResult> {
+  try {
+    const reason = input.reason.trim();
+    if (reason.length < 3) throw new Refusal(400, "REASON_REQUIRED", "Indiquez un motif.");
+    const { change } = input;
+    if (
+      change.action === "grant" &&
+      (!whole(change.days, MAX_ADJUST_DAYS) ||
+        change.days === 0 ||
+        !whole(change.credits, MAX_ADJUST_CREDITS))
+    ) {
+      throw new Refusal(400, "INVALID_AMOUNT", "Indiquez au moins un jour et des crédits valides.");
+    }
+    return await db.$transaction((tx) => applyManual(tx, input, reason), { timeout: 15_000 });
+  } catch (cause) {
+    return refusalResult(cause);
+  }
+}
+
+async function applyManual(
+  tx: Prisma.TransactionClient,
+  input: ManualAccessInput,
+  reason: string,
+): Promise<AdjustResult> {
+  const now = Date.now();
+  const { change, userId } = input;
+  await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${userId} FOR UPDATE`;
+  const user = await tx.user.findUnique({
+    where: { id: userId },
+    select: { plan: true, planExpiresAt: true },
+  });
+  if (!user) throw new Refusal(404, "NOT_FOUND", "Compte inconnu.");
+
+  let plan: typeof user.plan = "FREE";
+  let expiresAt: Date | null = null;
+  let days = 0;
+  let credits = 0;
+  if (change.action === "grant") {
+    const active =
+      user.plan !== "FREE" &&
+      (user.planExpiresAt === null || user.planExpiresAt.getTime() > now);
+    if (active && user.planExpiresAt === null) {
+      throw new Refusal(
+        409,
+        "OPEN_ENDED",
+        "Ce compte a un accès « sans échéance ». Retirez-le d’abord si vous voulez fixer une durée.",
+      );
+    }
+    if (active && user.plan === "CENTER") {
+      throw new Refusal(
+        409,
+        "CENTER_ACTIVE",
+        "Accès Centre en cours : il se gère avec les places du centre.",
+      );
+    }
+    if (active && user.plan === "PREMIUM" && change.plan === "STUDENT") {
+      throw new Refusal(
+        409,
+        "NO_DOWNGRADE",
+        "Premium est en cours : prolongez Premium, ou retirez-le d’abord.",
+      );
+    }
+    plan = change.plan;
+    expiresAt = new Date(
+      (active ? user.planExpiresAt!.getTime() : now) + change.days * DAY_MS,
+    );
+    days = change.days;
+    credits = change.credits;
+  } else if (user.plan === "FREE") {
+    throw new Refusal(409, "NO_ACTIVE_ACCESS", "Ce compte n’a aucune offre à retirer.");
+  }
+
+  await tx.accessAdjustment.create({
+    data: {
+      requestId: input.requestId,
+      paymentRef: `manuel:${input.requestId}`,
+      userId,
+      adminId: input.adminId,
+      direction: change.action === "grant" ? "GRANT" : "REMOVE",
+      days,
+      credits,
+      reason,
+      planBefore: user.plan,
+      planExpiresBefore: user.planExpiresAt,
+      planAfter: plan,
+      planExpiresAfter: expiresAt,
+    },
+  });
+  await tx.user.update({
+    where: { id: userId },
+    data: {
+      plan,
+      planExpiresAt: expiresAt,
+      ...(credits > 0 ? { credits: { increment: credits } } : {}),
+    },
+  });
+  return { ok: true, days, credits, planAfter: plan, expiresAfter: expiresAt };
+}
+
+function refusalResult(cause: unknown): AdjustResult {
+  if (cause instanceof Refusal) {
+    return { ok: false, status: cause.status, code: cause.code, error: cause.message };
+  }
+  if ((cause as { code?: string })?.code === "P2002") {
+    return {
+      ok: false,
+      status: 409,
+      code: "ALREADY_APPLIED",
+      error: "Cet ajustement a déjà été appliqué.",
+    };
+  }
+  throw cause;
 }
 
 function openEnded(): Refusal {

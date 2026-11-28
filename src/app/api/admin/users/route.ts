@@ -16,6 +16,8 @@ export async function GET() {
       phone: true,
       role: true,
       plan: true,
+      planExpiresAt: true,
+      credits: true,
       createdAt: true,
     },
   });

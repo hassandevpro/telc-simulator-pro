@@ -129,6 +129,22 @@ test("9. administrateur RÉTROGRADÉ en base : routes admin refusées malgré un
   assert.equal((await db.user.findUniqueOrThrow({ where: { id: "admin" } })).role, "STUDENT");
 });
 
+test("écran Utilisateurs : l'offre ne se change plus sans durée ni crédits", { skip: integrationSkip }, async () => {
+  await createUser(db, { id: "admin", role: "SUPER_ADMIN" });
+  await createUser(db, { id: "client", plan: "FREE", planExpiresAt: null });
+  auth.user = { id: "admin", role: "SUPER_ADMIN" };
+  const response = await adminUserPatch(
+    new Request("http://localhost/api/admin/users/client", {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ plan: "PREMIUM" }),
+    }),
+    { params: Promise.resolve({ userId: "client" }) },
+  );
+  assert.equal(response.status, 400);
+  assert.equal((await db.user.findUniqueOrThrow({ where: { id: "client" } })).plan, "FREE");
+});
+
 test("9. administrateur SUPPRIMÉ : routes admin refusées", { skip: integrationSkip }, async () => {
   await createUser(db, { id: "admin", role: "SUPER_ADMIN" });
   auth.user = { id: "admin", role: "SUPER_ADMIN" };

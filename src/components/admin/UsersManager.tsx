@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Button, Card, Select } from "@/components/ui";
+import { AccessForm } from "@/components/admin/AccessForm";
 
 interface UserRow {
   id: string;
@@ -10,6 +11,8 @@ interface UserRow {
   phone: string | null;
   role: string;
   plan: string;
+  planExpiresAt: string | null;
+  credits: number;
   createdAt: string;
 }
 
@@ -19,13 +22,22 @@ function waLink(phone: string): string {
 }
 
 const ROLES = ["STUDENT", "CENTER_ADMIN", "SUPER_ADMIN"];
-const PLANS = ["FREE", "STUDENT", "CENTER", "PREMIUM"];
 
-/** Gestion des comptes : rôle, plan, suppression. */
+function accessSummary(user: UserRow): string {
+  if (user.plan === "FREE") return `FREE · ${user.credits} crédits`;
+  const end = user.planExpiresAt ? new Date(user.planExpiresAt) : null;
+  const when = !end
+    ? "sans échéance"
+    : `${end.getTime() > Date.now() ? "jusqu’au" : "expiré le"} ${end.toLocaleDateString("fr-FR")}`;
+  return `${user.plan} ${when} · ${user.credits} crédits`;
+}
+
+/** Gestion des comptes : rôle, accès, suppression. */
 export function UsersManager() {
   const [users, setUsers] = useState<UserRow[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [editing, setEditing] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const response = await fetch("/api/admin/users");
@@ -79,6 +91,7 @@ export function UsersManager() {
               <div className="min-w-56">
                 <p className="font-medium">{user.name}</p>
                 <p className="text-[12px] text-muted">{user.email}</p>
+                <p className="text-[12px]" lang="fr">{accessSummary(user)}</p>
                 {user.phone ? (
                   <a
                     href={waLink(user.phone)}
@@ -103,16 +116,14 @@ export function UsersManager() {
                     void patch(user.id, { role: event.target.value })
                   }
                 />
-                <Select
-                  aria-label={`Plan für ${user.email}`}
-                  options={PLANS.map((plan) => ({ value: plan, label: plan }))}
-                  value={user.plan}
-                  placeholder={user.plan}
+                <Button
+                  lang="fr"
                   disabled={busy}
-                  onChange={(event) =>
-                    void patch(user.id, { plan: event.target.value })
-                  }
-                />
+                  aria-expanded={editing === user.id}
+                  onClick={() => setEditing(editing === user.id ? null : user.id)}
+                >
+                  Accès
+                </Button>
                 <Button
                   variant="danger"
                   disabled={busy}
@@ -127,6 +138,16 @@ export function UsersManager() {
                   Löschen
                 </Button>
               </div>
+              {editing === user.id ? (
+                <AccessForm
+                  userId={user.id}
+                  hasPlan={user.plan !== "FREE"}
+                  onDone={() => {
+                    setEditing(null);
+                    void load();
+                  }}
+                />
+              ) : null}
             </div>
           ))
         )}

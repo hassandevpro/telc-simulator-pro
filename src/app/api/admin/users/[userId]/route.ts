@@ -3,12 +3,14 @@ import { z } from "zod";
 import { requireAdmin } from "@/lib/admin-guard";
 import { db } from "@/lib/db";
 
-const patchSchema = z.object({
-  role: z.enum(["STUDENT", "CENTER_ADMIN", "SUPER_ADMIN"]).optional(),
-  plan: z.enum(["FREE", "STUDENT", "CENTER", "PREMIUM"]).optional(),
+const patchSchema = z.strictObject({
+  role: z.enum(["STUDENT", "CENTER_ADMIN", "SUPER_ADMIN"]),
 });
 
-/** Modification du rôle / plan. Un admin ne peut pas se rétrograder lui-même. */
+/**
+ * Modification du rôle. Un admin ne peut pas se rétrograder lui-même. L'offre
+ * ne se change que par ./access, avec durée, crédits et motif.
+ */
 export async function PATCH(
   request: Request,
   { params }: { params: Promise<{ userId: string }> },
@@ -22,7 +24,7 @@ export async function PATCH(
   if (!parsed.success) {
     return NextResponse.json({ error: "Angaben ungültig." }, { status: 400 });
   }
-  if (userId === session.user?.id && parsed.data.role) {
+  if (userId === session.user?.id) {
     return NextResponse.json(
       { error: "Eigene Rolle kann nicht geändert werden." },
       { status: 400 },

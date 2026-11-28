@@ -38,9 +38,6 @@ const fr = {
       features: [
         "Tout ce que comprend Student",
         `${PLAN_CREDITS.PREMIUM} crédits d’examen par paiement`,
-        "Analyse détaillée de la progression",
-        "Assistance prioritaire",
-        "Accès anticipé aux nouveaux examens blancs",
       ],
     },
     CENTER: {
@@ -156,9 +153,6 @@ const de: typeof fr = {
       features: [
         "Alles aus Student",
         `${PLAN_CREDITS.PREMIUM} Prüfungscredits pro Zahlung`,
-        "Detaillierte Fortschrittsauswertung",
-        "Priorisierter Support",
-        "Frühzugang zu neuen Modelltests",
       ],
     },
     CENTER: {
