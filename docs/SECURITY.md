@@ -35,6 +35,7 @@ production après validation. Rien n'est déployé en production sans accord exp
    | `20261013090000_commercial_rules` | `Payment.centerMode/periodDays`, `ExamSession.creditAccountId`, table `CreditAdjustment` | `down.sql` ✅ testé |
    | `20261014090000_deferred_seat_credits` | `CenterSeatGrant.credits/creditedAt` (crédits versés au début de la période) | `down.sql` ✅ testé (verse d'abord les crédits en attente) |
    | `20261127090000_admin_access_adjustments` | table `AccessAdjustment` (journal des ajustements manuels d'accès) | `down.sql` (supprime le journal) |
+   | `20261128090000_renewal_reminders` | table `RenewalReminder` (relances déjà envoyées) | `down.sql` (supprime la trace des envois) |
 
    *Note (migration 1)* : elle ne supprime ni ne modifie rien ; ses colonnes
    peuvent rester sans effet si l'on revient à l'ancien code. Seule la reprise

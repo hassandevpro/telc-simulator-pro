@@ -48,7 +48,7 @@ export default function PrivacyPage() {
         <p>
           Elles servent à faire fonctionner le compte et les examens, à traiter les
           paiements, à envoyer les e-mails nécessaires (vérification, mot de passe, reçu),
-          à protéger le service et à répondre à vos demandes. Le site n’affiche pas de
+          à vous rappeler par e-mail ou WhatsApp la fin d’un accès payant, à protéger le service et à répondre à vos demandes. Le site n’affiche pas de
           publicité et n’utilise pas d’outil de mesure d’audience.
         </p>
       </Section>

@@ -75,8 +75,8 @@ Remove-Item Env:DATABASE_URL
 
 Attendu à la dernière commande : « No difference detected » (code 0). Toute
 différence, ou un `migrate status` qui signale un historique incohérent :
-**s'arrêter** et analyser. Vérifié le 27/11/2026 sur une base locale vide : les
-8 migrations produisent exactement `schema.prisma`. L'état de la base de
+**s'arrêter** et analyser. Vérifié le 28/11/2026 sur une base locale vide : les
+9 migrations produisent exactement `schema.prisma`. L'état de la base de
 production reste à vérifier avec les commandes ci-dessus.
 
 **Jamais en production** : `prisma migrate dev`, `prisma migrate reset`,
@@ -100,8 +100,8 @@ select email, role, "createdAt" from "User" where email like '%@telc-simulator.l
 - Domaine : définir le domaine public définitif, et le reporter dans `APP_URL`.
   Les adresses de rappel de paiement reprennent le domaine **utilisé par le
   visiteur** : rediriger les autres domaines vers le principal.
-- Tâche planifiée (`vercel.json`) : réconciliation des paiements, une fois par
-  jour. Une fréquence plus élevée dépend de l'offre Vercel.
+- Tâches planifiées (`vercel.json`), une fois par jour : réconciliation des
+  paiements (05:00 UTC) et relances de renouvellement (07:00 UTC). Une fréquence plus élevée dépend de l'offre Vercel.
 
 ## 5. Supabase
 

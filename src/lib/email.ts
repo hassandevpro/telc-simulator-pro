@@ -109,6 +109,27 @@ export async function sendPaymentReceiptEmail(
   });
 }
 
+/** Rappel avant la fin d'un accès payant, en français (langue des paiements). */
+export async function sendRenewalReminderEmail(
+  to: string,
+  reminder: { endsOn: string; renewUrl: string },
+): Promise<void> {
+  const intro = `Votre accès payant à TELC Simulator Pro se termine le ${reminder.endsOn}.`;
+  const detail =
+    "Rien n’est prélevé automatiquement. Pour continuer à utiliser les examens payants après cette date, vous pouvez renouveler en un paiement.";
+  await send({
+    to,
+    subject: `Votre accès se termine le ${reminder.endsOn} – TELC Simulator Pro`,
+    html: wrap(
+      "Votre accès arrive à échéance",
+      `${intro}<br>${detail}`,
+      { href: reminder.renewUrl, label: "Voir les offres" },
+      "Si le bouton ne fonctionne pas, copiez ce lien :",
+    ),
+    text: `${intro}\n${detail}\n\n${reminder.renewUrl}`,
+  });
+}
+
 /** Lien de réinitialisation du mot de passe. */
 export async function sendPasswordResetEmail(
   to: string,

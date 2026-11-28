@@ -84,6 +84,7 @@ model User {
   payments        Payment[]
   // Progression dans la Vorbereitung (contenu statique, progression en base).
   lessonProgress  LessonProgress[]
+  renewalReminders RenewalReminder[]
   createdAt       DateTime         @default(now())
   updatedAt       DateTime         @updatedAt
 
@@ -163,6 +164,19 @@ enum PaymentStatus {
 /**
  * Trace d'un paiement (init → webhook). L'activation du plan est idempotente.
  */
+/// Relance de renouvellement envoyée. La contrainte unique garantit au plus
+/// un e-mail par type pour une même date de fin d'accès.
+model RenewalReminder {
+  id           String   @id @default(cuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind         String // "J3" ou "J0"
+  accessEndsAt DateTime
+  createdAt    DateTime @default(now())
+
+  @@unique([userId, kind, accessEndsAt])
+}
+
 model Payment {
   id           String          @id @default(cuid())
   userId       String
