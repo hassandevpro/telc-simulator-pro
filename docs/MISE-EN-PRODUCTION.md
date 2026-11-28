@@ -134,6 +134,20 @@ select email, role, "createdAt" from "User" where email like '%@telc-simulator.l
 - URI de redirection autorisée : `https://VOTRE-DOMAINE/api/auth/callback/google`.
 - Écran de consentement publié, avec les liens `/confidentialite` et `/cgv`.
 
+## Surveillance : `/api/health`
+
+Branchez un outil de surveillance externe sur `https://VOTRE-DOMAINE/api/health` :
+**200** = base joignable et réglages obligatoires présents ; **503** = à examiner.
+La réponse publique ne nomme aucun réglage. Pour savoir lesquels manquent
+(noms seulement, jamais les valeurs) :
+
+```
+curl -H "Authorization: Bearer $CRON_SECRET" https://VOTRE-DOMAINE/api/health
+```
+
+Cette adresse vérifie la **présence** des réglages, pas leur validité : elle ne
+prouve ni qu'un paiement ni qu'un e-mail aboutit.
+
 ## 9. En-têtes de sécurité : à contrôler après déploiement
 
 Définis dans [`src/config/security-headers.ts`](../src/config/security-headers.ts).

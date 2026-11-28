@@ -1,5 +1,5 @@
-import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
+import { hasCronSecret } from "@/lib/cron-auth";
 import { db } from "@/lib/db";
 import { RECONCILE_WINDOW_HOURS } from "@/config/payments";
 import { reconcileCamerPayPayment } from "@/lib/payments/camerpay-settlement";
@@ -16,16 +16,8 @@ const BATCH = 40;
 /** Arrêt avant la limite de durée de la fonction ; le reste attendra. */
 const BUDGET_MS = 45_000;
 
-function authorized(request: Request): boolean {
-  const secret = process.env.CRON_SECRET;
-  if (!secret) return false;
-  const provided = Buffer.from(request.headers.get("authorization") ?? "");
-  const expected = Buffer.from(`Bearer ${secret}`);
-  return provided.length === expected.length && timingSafeEqual(provided, expected);
-}
-
 export async function GET(request: Request) {
-  if (!authorized(request)) {
+  if (!hasCronSecret(request)) {
     return NextResponse.json({ error: "Non autorisé." }, { status: 401 });
   }
   const started = Date.now();
