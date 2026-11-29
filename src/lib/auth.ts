@@ -5,7 +5,13 @@ import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { db } from "./db";
 import { authConfig } from "./auth.config";
-import { decideGoogleSignIn, passwordFingerprint, refreshRoleToken } from "./auth-policy";
+import {
+  canSignInWithPassword,
+  decideGoogleSignIn,
+  emailVerificationRequired,
+  passwordFingerprint,
+  refreshRoleToken,
+} from "./auth-policy";
 import { clientIp } from "./rate-limit";
 import { enforceRateLimit } from "./rate-limit-shared";
 
@@ -27,13 +33,11 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     // Connexion / inscription via Google (OAuth). Le compte est créé ou
     // rattaché dans le callback signIn (voir ci-dessous) : stratégie JWT,
     // sans adapter Prisma, donc c'est nous qui gérons l'upsert en base.
-    // Stratégie JWT SANS adapter : NextAuth ne lie aucun compte lui-même,
-    // ce drapeau n'a donc pas d'effet ici. La décision de liaison est prise
-    // dans le callback signIn ci-dessous (lib/auth-policy.ts), qui refuse de
-    // rattacher un compte à mot de passe non vérifié.
-    Google({
-      allowDangerousEmailAccountLinking: true,
-    }),
+    // Pas de `allowDangerousEmailAccountLinking` : sans adapter, NextAuth ne
+    // lie aucun compte lui-même. La décision est prise dans le callback signIn
+    // (lib/auth-policy.ts), qui refuse de rattacher un compte à mot de passe
+    // dont l'adresse n'a pas été prouvée.
+    Google({}),
     Credentials({
       name: "Identifiants",
       credentials: {
@@ -79,8 +83,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         // vérifiés par lien avant son introduction. La preuve FORTE
         // (`emailVerifiedBy`) n'est exigée que pour la liaison Google.
         if (
-          process.env.EMAIL_VERIFICATION_REQUIRED === "true" &&
-          !user.emailVerified
+          !canSignInWithPassword({
+            verificationRequired: emailVerificationRequired(),
+            emailVerified: user.emailVerified,
+          })
         ) {
           return null;
         }
@@ -121,7 +127,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       );
       if (decision.kind === "refuse") {
         // Aucun compte n'est modifié : la connexion Google est refusée et la
-        // page de connexion explique comment procéder.
+        // page de connexion explique comment procéder. Journal SANS
+        // l'adresse : seul le motif sert au diagnostic.
+        console.warn("[auth/google] liaison refusée :", decision.reason);
         return `/login?error=${decision.reason}`;
       }
 

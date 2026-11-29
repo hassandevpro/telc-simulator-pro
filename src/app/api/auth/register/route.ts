@@ -3,6 +3,7 @@ import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { sendVerificationEmail } from "@/lib/email";
+import { emailVerificationRequired } from "@/lib/auth-policy";
 import { createVerificationToken } from "@/lib/verification";
 import { clientIp } from "@/lib/rate-limit";
 import { enforceRateLimit } from "@/lib/rate-limit-shared";
@@ -51,8 +52,7 @@ export async function POST(request: Request) {
     // (EMAIL_VERIFICATION_REQUIRED="true" la rend obligatoire). Mais le
     // compte n'est plus marqué « vérifié » d'office : `emailVerified` ne
     // prouve que ce qui a été prouvé (lien consommé, ou Google).
-    const verificationRequired =
-      process.env.EMAIL_VERIFICATION_REQUIRED === "true";
+    const verificationRequired = emailVerificationRequired();
 
     // Haché AVANT la recherche : une réponse « déjà inscrit » prend alors le
     // même temps qu'une création (pas de canal temporel sur l'existence).

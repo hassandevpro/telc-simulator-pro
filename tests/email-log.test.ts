@@ -12,22 +12,24 @@ afterEach(() => {
 
 async function captured(run: () => Promise<void>): Promise<string> {
   const lines: string[] = [];
-  const log = console.log;
-  console.log = (...args: unknown[]) => void lines.push(args.join(" "));
+  const { log, warn } = console;
+  console.log = console.warn = (...args: unknown[]) => void lines.push(args.join(" "));
   try {
     await run();
   } finally {
     console.log = log;
+    console.warn = warn;
   }
   return lines.join("\n");
 }
 
-test("en production : l'objet est journalisé, jamais le lien", async () => {
+test("en production : le non-envoi est signalé, sans lien ni adresse", async () => {
   env.NODE_ENV = "production";
   for (const send of [sendPasswordResetEmail, sendVerificationEmail]) {
     const output = await captured(() => send("a@test.local", "https://x.test/y#token=JETON"));
     assert.match(output, /RESEND_API_KEY manquante/);
     assert.ok(!output.includes("JETON"));
+    assert.ok(!output.includes("a@test.local"));
   }
 });
 

@@ -4,6 +4,25 @@
  */
 import { createHash } from "node:crypto";
 
+/* ──────────────────────── Connexion par mot de passe ─────────────────── */
+
+/**
+ * Lecture CENTRALISÉE de `EMAIL_VERIFICATION_REQUIRED`, pour que
+ * l'inscription et la connexion appliquent le même critère. Seule la chaîne
+ * "true" active la contrainte : un déploiement sans envoi d'e-mails
+ * opérationnel ne verrouille personne par accident.
+ */
+export function emailVerificationRequired(): boolean {
+  return process.env.EMAIL_VERIFICATION_REQUIRED === "true";
+}
+
+export function canSignInWithPassword(params: {
+  verificationRequired: boolean;
+  emailVerified: Date | null;
+}): boolean {
+  return !params.verificationRequired || params.emailVerified !== null;
+}
+
 /* ─────────────────────────── Liaison Google ──────────────────────────── */
 
 export interface ExistingAccount {
