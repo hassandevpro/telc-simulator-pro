@@ -98,8 +98,8 @@ CREATE UNIQUE INDEX "Order_paymentReference_paid_key"
 INSERT INTO "Pack" ("id","name","level","tier","priceXaf","durationDays","active") VALUES
   ('essentiel_b1','Essentiel','B1','essentiel',7500,30,false),
   ('essentiel_b2','Essentiel','B2','essentiel',7500,30,true),
-  ('reussite_b1','Réussite','B1','reussite',15000,90,false),
-  ('reussite_b2','Réussite','B2','reussite',15000,90,true);
+  ('reussite_b1','Réussite','B1','reussite',10000,90,false),
+  ('reussite_b2','Réussite','B2','reussite',10000,90,true);
 
 -- ── Droit d'accès ────────────────────────────────────────────────────────
 -- L'authentification passe par NextAuth (pas Supabase Auth) : auth.uid()

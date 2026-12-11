@@ -79,7 +79,7 @@ export const PACK_TIERS: PackTierDefinition[] = [
   {
     tier: "reussite",
     name: "Réussite",
-    priceXaf: 15000,
+    priceXaf: 10000,
     durationDays: 90,
     recommended: true,
     asksExamDate: true,

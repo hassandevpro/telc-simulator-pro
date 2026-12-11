@@ -257,10 +257,10 @@ run("webhook : fermé sans secret, signé, montant vérifié, idempotent", async
 run("paiement CamerPay d'un pack : activation une seule fois, sans crédit ni plan", async () => {
   as("client");
   const order = await db.order.create({
-    data: { reference: "PS-CMP001", userId: "client", packId: "reussite_b2", amountXaf: 15000, paymentMethod: "camerpay" },
+    data: { reference: "PS-CMP001", userId: "client", packId: "reussite_b2", amountXaf: 10000, paymentMethod: "camerpay" },
   });
   await db.payment.create({
-    data: { userId: "client", provider: "CAMERPAY", providerRef: "cmp_1", plan: "PREMIUM", orderId: order.id, amount: 15000, currency: "XAF" },
+    data: { userId: "client", provider: "CAMERPAY", providerRef: "cmp_1", plan: "PREMIUM", orderId: order.id, amount: 10000, currency: "XAF" },
   });
   const { activatePlanByRef } = await import("@/lib/billing");
   await Promise.all([1, 2, 3, 4].map(() => activatePlanByRef("cmp_1")));
