@@ -12,6 +12,11 @@ const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
 function createClient(): PrismaClient {
   const adapter = new PrismaPg({
     connectionString: process.env.DATABASE_URL ?? "",
+    // Le pooler Supabase (mode session) n'accepte que 15 clients au total :
+    // chaque instance serverless n'en garde que 2, et les libère vite.
+    max: 2,
+    idleTimeoutMillis: 5_000,
+    connectionTimeoutMillis: 8_000,
   });
   return new PrismaClient({ adapter });
 }
