@@ -3,6 +3,7 @@ import { siteUrl } from "@/config/site";
 import { LocaleProvider } from "@/i18n/LocaleProvider";
 import { getLocale } from "@/i18n/server";
 import { common } from "@/i18n/messages/common";
+import { VisitBeacon } from "@/components/VisitBeacon";
 import "./globals.css";
 
 /** Titre et description dans la langue du visiteur (français par défaut). */
@@ -38,6 +39,7 @@ export default async function RootLayout({
     <html lang={locale}>
       <body>
         <LocaleProvider locale={locale}>{children}</LocaleProvider>
+        <VisitBeacon />
       </body>
     </html>
   );

@@ -11,6 +11,33 @@ export default async function AdminHomePage() {
   // Défense en profondeur : la page lit la base, elle vérifie elle-même le
   // rôle (en base) au lieu de se fier seulement au layout.
   if (!(await requireAdmin())) notFound();
+  let visits: { label: string; visitors: number; views: number }[] = [];
+  try {
+    const [r] = await db.$queryRaw<
+      Record<string, bigint | null>[]
+    >`SELECT
+        COUNT(*) FILTER (WHERE day = CURRENT_DATE) AS tv,
+        COALESCE(SUM(views) FILTER (WHERE day = CURRENT_DATE),0) AS tp,
+        COUNT(*) FILTER (WHERE day > CURRENT_DATE - 7) AS wv,
+        COALESCE(SUM(views) FILTER (WHERE day > CURRENT_DATE - 7),0) AS wp,
+        COUNT(*) FILTER (WHERE day > CURRENT_DATE - 30) AS mv,
+        COALESCE(SUM(views) FILTER (WHERE day > CURRENT_DATE - 30),0) AS mp,
+        COUNT(*) AS av, COALESCE(SUM(views),0) AS ap
+      FROM "VisitDay"`;
+    const pick = (k: string, label: string) => ({
+      label,
+      visitors: Number(r?.[k + "v"] ?? 0),
+      views: Number(r?.[k + "p"] ?? 0),
+    });
+    visits = [
+      pick("t", "Visiteurs aujourd'hui"),
+      pick("w", "7 derniers jours"),
+      pick("m", "30 derniers jours"),
+      pick("a", "Depuis le début"),
+    ];
+  } catch {
+    visits = [];
+  }
   let stats: {
     users: number;
     exams: number;
@@ -41,6 +68,17 @@ export default async function AdminHomePage() {
   return (
     <section>
       <h1 className="text-xl font-semibold">Statistiques</h1>
+      {visits.length > 0 && (
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {visits.map((v) => (
+            <Card key={v.label} className="p-4">
+              <p className="text-[12px] uppercase tracking-wider text-muted">{v.label}</p>
+              <p className="mt-1 text-2xl font-semibold tabular-nums">{v.visitors}</p>
+              <p className="text-[12px] text-muted">{v.views} pages vues</p>
+            </Card>
+          ))}
+        </div>
+      )}
       {stats ? (
         <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {cards.map((card) => (

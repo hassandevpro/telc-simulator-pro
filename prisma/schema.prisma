@@ -469,3 +469,14 @@ model Entitlement {
 
   @@index([userId, level, expiresAt])
 }
+
+/// Compteur de visiteurs sans cookie : une ligne par visiteur unique et par jour
+/// (empreinte salée, non réversible). Aucune donnée personnelle stockée.
+model VisitDay {
+  day   DateTime @db.Date
+  hash  String
+  views Int      @default(1)
+
+  @@id([day, hash])
+  @@index([day])
+}
