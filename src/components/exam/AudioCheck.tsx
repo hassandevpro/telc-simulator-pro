@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button, Card, Modal } from "@/components/ui";
 import { EXAM_STRUCTURES } from "@/config/exam-structure";
@@ -35,25 +35,8 @@ export function AudioCheck({ sessionId }: AudioCheckProps) {
   const [confirmed, setConfirmed] = useState(false);
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState<string | null>(null);
-  // Confirmation explicite avant de lancer l'épreuve (et de consommer un crédit).
+  // Confirmation explicite avant de lancer l'épreuve : le chrono ne s'arrête plus.
   const [confirmOpen, setConfirmOpen] = useState(false);
-  // Coût du démarrage annoncé par le serveur (null tant qu'il n'est pas connu).
-  const [creditPreview, setCreditPreview] = useState<
-    { charge: boolean; balance: number } | null
-  >(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    void sessionRepository
-      .load(sessionId)
-      .then((state) => {
-        if (!cancelled && state?.creditPreview) setCreditPreview(state.creditPreview);
-      })
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-  }, [sessionId]);
 
   const setStatus = useExamSessionStore((state) => state.setStatus);
   const initializeTimer = useTimerStore((state) => state.initialize);
@@ -199,7 +182,7 @@ export function AudioCheck({ sessionId }: AudioCheckProps) {
         </Button>
       </div>
 
-      {/* Confirmation explicite : le crédit est débité dès que l'épreuve démarre. */}
+      {/* Confirmation explicite : la durée court dès que l'épreuve démarre. */}
       <Modal
         open={confirmOpen}
         onClose={() => setConfirmOpen(false)}
@@ -211,35 +194,15 @@ export function AudioCheck({ sessionId }: AudioCheckProps) {
               Abbrechen
             </Button>
             <Button variant="primary" onClick={() => void startExam()}>
-              {creditPreview?.charge === false
-                ? "Prüfung starten"
-                : "Starten und 1 Credit verbrauchen"}
+              Prüfung starten
             </Button>
           </>
         }
       >
-        {creditPreview?.charge === false ? (
-          <p className="text-[13px]">
-            Für diese Prüfung wird <strong>kein Credit</strong> verbraucht
-            (Wiederholung einer bereits absolvierten Prüfung).
-          </p>
-        ) : (
-          <>
-            <p className="text-[13px]">
-              Mit dem Start wird <strong>1 Credit verbraucht</strong>
-              {creditPreview
-                ? ` (verfügbar: ${creditPreview.balance}, danach: ${Math.max(0, creditPreview.balance - 1)})`
-                : ""}
-              .
-            </p>
-            <p className="mt-2 text-[13px] text-muted">
-              Die Zeit beginnt sofort zu laufen. Bricht die Prüfung ab, wird der
-              Credit nicht automatisch zurückgegeben. Bei einem technischen
-              Problem wenden Sie sich an den Support – ein Administrator kann
-              den Credit im Einzelfall erstatten.
-            </p>
-          </>
-        )}
+        <p className="text-[13px]">
+          Die Zeit beginnt sofort zu laufen und jedes Hörverstehen kann nur
+          einmal abgespielt werden.
+        </p>
       </Modal>
     </div>
   );

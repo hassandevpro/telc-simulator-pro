@@ -5,7 +5,7 @@ import { WHATSAPP_DISPLAY, whatsappLink } from "@/config/contact";
 import { LEGAL_INFO } from "@/config/legal";
 
 export const metadata: Metadata = {
-  title: "Contact — TELC Simulator Pro",
+  title: "Contact — Passéo",
   description: "Une question sur un paiement, un compte ou un examen ? Écrivez-nous sur WhatsApp.",
   alternates: { canonical: "/contact" },
 };
@@ -17,7 +17,7 @@ export default function ContactPage() {
       <Section title="WhatsApp">
         <p>Question sur un paiement, un compte, un examen ou une offre Centre.</p>
         <a
-          href={whatsappLink("Bonjour, j’ai une question sur TELC Simulator Pro.")}
+          href={whatsappLink("Bonjour, j’ai une question sur Passéo.")}
           target="_blank"
           rel="noopener noreferrer"
           className="inline-flex w-full items-center justify-center rounded-sm border border-accent px-3 py-2.5 text-[14px] font-medium sm:w-auto"

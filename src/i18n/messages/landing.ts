@@ -1,49 +1,33 @@
-/** Page d'accueil. Les prix et crédits viennent de la configuration, jamais d'ici. */
+/** Page de vente. Prix, durées et contenus des packs viennent de config/packs.ts. */
 const fr = {
-  eyebrow: "telc Deutsch B1 · B2 — simulation d’examen",
+  eyebrow: "Passéo · préparation à l’examen telc Deutsch B2",
   title: "Entraînez-vous dans les vraies conditions de l’examen.",
   intro:
-    "TELC Simulator Pro reproduit l’environnement de l’examen telc numérique : même déroulement, même navigation, même pression du temps. Et avant cela, une préparation gratuite avec grammaire, expressions utiles et exercices. L’examen est en allemand.",
-  tryDemo: "Essayer la démo gratuite",
+    "Passéo reproduit l’environnement d’un examen numérique : même déroulement, même navigation, même pression du temps. Les sujets sont en allemand.",
+  choosePack: "Choisir mon pack",
   toDashboard: "Aller à mes examens",
-  seePrices: "Voir les tarifs",
-  demoNote: (credits: number) => `Compte gratuit, ${credits} crédits offerts, sans paiement.`,
   previewTitle: "L’examen tel que vous le verrez",
-  previewCaption:
-    "Capture réelle de l’examen de démonstration. Comme à l’examen, l’interface est en allemand.",
+  previewCaption: "Capture réelle d’un examen d’entraînement. L’interface d’examen est en allemand.",
   previewAlt:
-    "Écran de l’examen de démonstration : navigation par parties, temps restant, texte de compréhension écrite.",
-  pricesTitle: "Tarifs",
-  perDays: (days: number) => `pour ${days} jours`,
-  creditsIncluded: (credits: number) => `${credits} examens complets (crédits)`,
-  oneOff: "Paiement ponctuel : rien n’est prélevé ensuite.",
-  centerPrice: (price: string) => `Écoles et centres : ${price} par place et par mois.`,
-  choose: "Voir l’offre et payer",
-  paymentTitle: "Paiement",
-  orange: "Orange Money",
-  available: "disponible",
-  mtn: "MTN MoMo",
-  soon: "pas encore disponible",
-  paymentNote: "Vous confirmez le paiement sur votre téléphone.",
+    "Écran d’examen : navigation par parties, temps restant, texte de compréhension écrite.",
+  pricesTitle: "Les packs",
   faqTitle: "Questions fréquentes",
-  faq: (demoCredits: number, days: number, mtnEnabled: boolean) => [
-    {
-      q: "La démo est-elle vraiment gratuite ?",
-      a: `Oui. Créez un compte : vous recevez ${demoCredits} crédits pour l’examen de démonstration, sans paiement.`,
-    },
-    {
-      q: "Qu’est-ce qu’un crédit ?",
-      a: "1 crédit = 1 examen complet, débité au démarrage du chronomètre après votre confirmation. Refaire un examen déjà remis ne coûte aucun crédit (avec un accès valable pour un examen payant).",
-    },
+  faq: [
     {
       q: "Comment payer ?",
-      a: mtnEnabled
-        ? "Avec Orange Money ou MTN MoMo : saisissez votre numéro puis confirmez sur votre téléphone."
-        : "Avec Orange Money : saisissez votre numéro puis confirmez sur votre téléphone. MTN MoMo n’est pas encore disponible.",
+      a: "Par Orange Money. Vous pouvez faire un transfert puis recopier l’ID de transaction (nous vérifions, en général sous quelques heures en journée), ou payer avec CamerPay en confirmant sur votre téléphone.",
     },
     {
       q: "Est-ce un abonnement automatique ?",
-      a: `Non. Chaque paiement ouvre ${days} jours d’accès, et rien n’est prélevé ensuite.`,
+      a: "Non. Chaque pack est un paiement unique, et rien n’est prélevé ensuite.",
+    },
+    {
+      q: "Combien de fois puis-je passer un examen ?",
+      a: "Autant de fois que vous voulez pendant la durée de votre pack, pour le niveau acheté.",
+    },
+    {
+      q: "Que se passe-t-il à la fin du pack ?",
+      a: "Vos anciens résultats restent consultables. Pour passer de nouveaux examens, il faut renouveler.",
     },
     {
       q: "Puis-je m’entraîner sur un téléphone ?",
@@ -51,169 +35,120 @@ const fr = {
     },
     {
       q: "La partie écrite est-elle corrigée ?",
-      a: "Elle n’est pas corrigée automatiquement. Les parties à réponses fermées sont corrigées dès la remise.",
+      a: "Non, pas pour le moment. Les parties à réponses fermées sont corrigées dès la remise.",
     },
   ],
   allQuestions: "Toutes les questions",
   finalTitle: "Voyez où vous en êtes avant le jour de l’examen.",
   whatsapp: "Une question ? WhatsApp",
-  whatsappText: "Bonjour, j’ai une question sur TELC Simulator Pro.",
+  whatsappText: "Bonjour, j’ai une question sur Passéo.",
   whyTitle: "Pourquoi c’est comme au vrai examen",
   features: [
     {
       title: "Un chronomètre impossible à tricher",
-      text: "Le temps d’examen court dès que le test audio est validé. Recharger la page ne remet rien à zéro, comme au centre d’examen.",
+      text: "Le temps d’examen court dès que le test audio est validé. Recharger la page ne remet rien à zéro.",
     },
     {
       title: "Compréhension orale : une SEULE écoute",
-      text: "Impossible de mettre en pause ou de revenir en arrière. La navigation est bloquée pendant la lecture : on répond en écoutant.",
+      text: "Impossible de mettre en pause ou de revenir en arrière. La navigation est bloquée pendant la lecture.",
     },
     {
-      title: "Déroulement et numérotation de l’examen",
-      text: "Lesen 1–20, Sprachbausteine 21–40, Hören 41–60, Schreiben avec le choix A/B : la structure et le barème suivent le format telc.",
+      title: "Structure et numérotation de l’examen",
+      text: "Lesen 1–20, Sprachbausteine 21–40, Hören 41–60, Schreiben avec le choix A/B.",
     },
     {
       title: "Correction immédiate",
-      text: "Points par partie, seuil de réussite et estimation honnête : combien de points manquent encore à l’écrit pour réussir ?",
+      text: "Points par partie, seuil de réussite et estimation honnête de ce qu’il manque à l’écrit.",
     },
     {
       title: "Sauvegarde automatique",
-      text: "Chaque réponse est enregistrée au fur et à mesure. En cas de panne ou de fermeture accidentelle, vous reprenez où vous étiez.",
-    },
-    {
-      title: "Pour les écoles de langue",
-      text: "Achetez des places pour vos candidats, invitez-les avec un lien et suivez les inscriptions.",
+      text: "Chaque réponse est enregistrée au fur et à mesure : en cas de coupure, vous reprenez où vous étiez.",
     },
   ],
-  preparationTitle: "Préparation — en accès libre",
-  preparationCount: (lessons: number, exercises: number) =>
-    `${lessons} leçons · ${exercises} exercices · sans compte`,
-  preparationIntro:
-    "Avant le premier examen blanc : le format de chaque épreuve, la grammaire du B1 au B2 et des expressions prêtes à l’emploi pour l’écrit, avec des exercices corrigés immédiatement. Les leçons sont rédigées en allemand.",
-  lessons: (count: number) => `${count} leçons`,
   howTitle: "Comment ça se passe",
   steps: [
+    { title: "Choisissez un pack", text: "Créez votre compte et payez par Orange Money." },
     {
-      title: "Test audio",
-      text: "Vérifiez vos écouteurs, réglez le volume et confirmez : le temps d’examen ne commence qu’ensuite.",
+      title: "Passez les examens",
+      text: "Test audio, puis lecture, éléments de la langue, écoute (une seule fois) et expression écrite.",
     },
-    {
-      title: "Examen",
-      text: "140 minutes en B2, 150 en B1 : lecture, éléments de la langue, écoute (une seule fois) et expression écrite, avec un chronomètre global.",
-    },
-    {
-      title: "Résultat",
-      text: "Rendez votre copie, obtenez la correction et voyez votre niveau, partie par partie.",
-    },
+    { title: "Analysez vos résultats", text: "Correction immédiate des parties à réponses fermées, partie par partie." },
   ],
 };
 
 const de: typeof fr = {
-  eyebrow: "telc Deutsch B1 · B2 — Prüfungssimulation",
+  eyebrow: "Passéo · Vorbereitung auf telc Deutsch B2",
   title: "Trainieren Sie unter echten Prüfungsbedingungen.",
   intro:
-    "TELC Simulator Pro reproduziert die digitale telc-Prüfungsumgebung: derselbe Ablauf, dieselbe Navigation, derselbe Zeitdruck. Davor: eine freie Vorbereitung mit Grammatik, Redemitteln und Übungen.",
-  tryDemo: "Demo kostenlos testen",
+    "Passéo bildet eine digitale Prüfungsumgebung nach: derselbe Ablauf, dieselbe Navigation, derselbe Zeitdruck.",
+  choosePack: "Paket wählen",
   toDashboard: "Zu meinen Prüfungen",
-  seePrices: "Preise ansehen",
-  demoNote: (credits) => `Kostenloses Konto, ${credits} Gratis-Credits, keine Zahlung.`,
   previewTitle: "So sieht die Prüfung aus",
-  previewCaption:
-    "Echte Aufnahme des Demo-Modelltests. Wie in der Prüfung ist die Oberfläche auf Deutsch.",
-  previewAlt:
-    "Bildschirm des Demo-Modelltests: Navigation nach Teilen, verbleibende Zeit, Lesetext.",
-  pricesTitle: "Preise",
-  perDays: (days) => `für ${days} Tage`,
-  creditsIncluded: (credits) => `${credits} komplette Prüfungen (Credits)`,
-  oneOff: "Einmalige Zahlung: Danach wird nichts abgebucht.",
-  centerPrice: (price) => `Schulen und Zentren: ${price} pro Platz und Monat.`,
-  choose: "Angebot ansehen und bezahlen",
-  paymentTitle: "Bezahlung",
-  orange: "Orange Money",
-  available: "verfügbar",
-  mtn: "MTN MoMo",
-  soon: "noch nicht verfügbar",
-  paymentNote: "Sie bestätigen die Zahlung auf Ihrem Telefon.",
+  previewCaption: "Echte Aufnahme einer Übungsprüfung.",
+  previewAlt: "Prüfungsbildschirm: Navigation nach Teilen, verbleibende Zeit, Lesetext.",
+  pricesTitle: "Die Pakete",
   faqTitle: "Häufige Fragen",
-  faq: (demoCredits, days, mtnEnabled) => [
-    {
-      q: "Ist die Demo wirklich kostenlos?",
-      a: `Ja. Erstellen Sie ein Konto: Sie erhalten ${demoCredits} Credits für den Demo-Modelltest, ohne Zahlung.`,
-    },
-    {
-      q: "Was ist ein Credit?",
-      a: "1 Credit = 1 komplette Prüfung, abgebucht beim Start der Zeit nach Ihrer Bestätigung. Eine bereits abgegebene Prüfung wiederholen Sie ohne Credit (bei kostenpflichtigen Prüfungen mit gültigem Zugang).",
-    },
+  faq: [
     {
       q: "Wie bezahle ich?",
-      a: mtnEnabled
-        ? "Mit Orange Money oder MTN MoMo: Nummer eingeben und auf dem Telefon bestätigen."
-        : "Mit Orange Money: Nummer eingeben und auf dem Telefon bestätigen. MTN MoMo ist noch nicht verfügbar.",
+      a: "Mit Orange Money. Sie überweisen und tragen die Transaktions-ID ein (wir prüfen tagsüber meist innerhalb weniger Stunden), oder Sie zahlen mit CamerPay und bestätigen am Telefon.",
     },
     {
-      q: "Ist es ein automatisches Abonnement?",
-      a: `Nein. Jede Zahlung öffnet ${days} Tage Zugang, danach wird nichts abgebucht.`,
+      q: "Ist das ein Abonnement?",
+      a: "Nein. Jedes Paket ist eine Einmalzahlung, danach wird nichts abgebucht.",
     },
     {
-      q: "Kann ich auf dem Telefon üben?",
+      q: "Wie oft kann ich eine Prüfung ablegen?",
+      a: "Während der Laufzeit Ihres Pakets beliebig oft, auf dem gekauften Niveau.",
+    },
+    {
+      q: "Was passiert nach Ablauf?",
+      a: "Ihre bisherigen Ergebnisse bleiben einsehbar. Für neue Prüfungen müssen Sie verlängern.",
+    },
+    {
+      q: "Kann ich am Telefon üben?",
       a: "Ja. Auf kleinen Bildschirmen müssen Sie das Teile-Menü und lange Texte scrollen. Für das Schreiben ist ein Computer bequemer.",
     },
     {
-      q: "Wird der Schreibteil korrigiert?",
-      a: "Er wird nicht automatisch korrigiert. Die geschlossenen Aufgaben werden direkt nach der Abgabe ausgewertet.",
+      q: "Wird der schriftliche Ausdruck korrigiert?",
+      a: "Derzeit nicht. Die geschlossenen Aufgaben werden bei der Abgabe ausgewertet.",
     },
   ],
   allQuestions: "Alle Fragen",
-  finalTitle: "Sehen Sie vor dem Prüfungstag, wo Sie stehen.",
+  finalTitle: "Prüfen Sie Ihren Stand vor dem Prüfungstag.",
   whatsapp: "Fragen? WhatsApp",
-  whatsappText: "Hallo, ich habe eine Frage zu TELC Simulator Pro.",
-  whyTitle: "Warum es sich echt anfühlt",
+  whatsappText: "Hallo, ich habe eine Frage zu Passéo.",
+  whyTitle: "Warum es wie in der Prüfung ist",
   features: [
     {
-      title: "Unverfälschbarer Prüfungstimer",
-      text: "Die Prüfungszeit läuft ab dem bestätigten Audiotest — ein Neuladen der Seite setzt nichts zurück, genau wie im Prüfungszentrum.",
+      title: "Ein Timer, den man nicht austricksen kann",
+      text: "Die Zeit läuft ab dem bestätigten Audiotest. Neu laden setzt nichts zurück.",
     },
     {
-      title: "Hörverstehen: nur EINMAL",
-      text: "Audios lassen sich weder pausieren noch zurückspulen. Während der Wiedergabe ist die Navigation gesperrt — geantwortet wird beim Hören.",
+      title: "Hörverstehen: nur EINMAL hören",
+      text: "Kein Pausieren, kein Zurückspulen. Die Navigation ist während der Wiedergabe gesperrt.",
     },
     {
-      title: "Offizieller Ablauf, offizielle Nummerierung",
-      text: "Lesen 1–20, Sprachbausteine 21–40, Hören 41–60, Schreiben mit Aufgabe A/B — Struktur und Bewertung folgen dem telc-Format.",
+      title: "Aufbau und Nummerierung",
+      text: "Lesen 1–20, Sprachbausteine 21–40, Hören 41–60, Schreiben mit Wahl A/B.",
     },
     {
       title: "Sofortige Auswertung",
-      text: "Punktzahl je Teil und Sektion, Bestehensgrenze und eine ehrliche Prognose: Wie viele Schreiben-Punkte fehlen noch zum Bestehen?",
+      text: "Punkte pro Teil, Bestehensgrenze und ehrliche Einschätzung zum Schreiben.",
     },
     {
       title: "Automatisches Speichern",
-      text: "Jede Antwort wird laufend gesichert. Absturz, Stromausfall, versehentliches Schließen — nichts geht verloren.",
-    },
-    {
-      title: "Für Sprachschulen",
-      text: "Plätze für Ihre Kandidaten buchen, per Link einladen und die Beitritte im Blick behalten.",
+      text: "Jede Antwort wird laufend gespeichert: Nach einer Unterbrechung machen Sie dort weiter.",
     },
   ],
-  preparationTitle: "Vorbereitung — frei zugänglich",
-  preparationCount: (lessons, exercises) =>
-    `${lessons} Lektionen · ${exercises} Übungen · ohne Konto`,
-  preparationIntro:
-    "Vor dem ersten Modelltest: das Format jedes Prüfungsteils, die Grammatik von B1 bis B2 und fertige Redemittel für den schriftlichen Ausdruck — mit Übungen, die sofort korrigiert werden.",
-  lessons: (count) => `${count} Lektionen`,
   howTitle: "So läuft es ab",
   steps: [
+    { title: "Paket wählen", text: "Konto erstellen und mit Orange Money bezahlen." },
     {
-      title: "Audiotest",
-      text: "Kopfhörer prüfen, Lautstärke einstellen, bestätigen — erst dann beginnt die Prüfungszeit.",
+      title: "Prüfungen ablegen",
+      text: "Audiotest, dann Lesen, Sprachbausteine, Hören (einmal) und Schreiben.",
     },
-    {
-      title: "Prüfung",
-      text: "140 Minuten (B2) bzw. 150 (B1): Lesen, Sprachbausteine, Hören (einmalige Wiedergabe) und Schreiben — mit globalem Timer.",
-    },
-    {
-      title: "Ergebnis",
-      text: "Abgeben, sofort auswerten lassen und sehen, wo Sie stehen — Teil für Teil.",
-    },
+    { title: "Ergebnisse auswerten", text: "Sofortige Auswertung der geschlossenen Aufgaben, Teil für Teil." },
   ],
 };
 

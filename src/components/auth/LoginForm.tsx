@@ -28,6 +28,12 @@ const inputClass =
   "rounded-sm focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent";
 
 /** Formulaire de connexion — NextAuth Credentials, sans redirection dure. */
+/** Conserve le pack choisi quand le visiteur passe de la connexion à l'inscription. */
+function registerHref(callbackUrl: string | null): string {
+  const packId = callbackUrl?.match(/\/checkout\/([a-z0-9_]+)/)?.[1];
+  return packId ? `/register?pack=${packId}` : "/register";
+}
+
 export function LoginForm() {
   const router = useRouter();
   const t = auth[useLocale()];
@@ -193,7 +199,7 @@ export function LoginForm() {
       <p className="mt-4 text-[12px] text-muted">
         {t.login.noAccount}{" "}
         <Link
-          href="/register"
+          href={registerHref(searchParams.get("callbackUrl"))}
           className="text-accent underline underline-offset-2"
         >
           {t.login.register}

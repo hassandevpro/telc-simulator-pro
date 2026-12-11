@@ -52,7 +52,7 @@ export default async function AdminRenewalsPage() {
               .map((r) => (r.kind === "J3" ? "J-3" : "J-0"));
             const link = customerWhatsappLink(
               user.phone,
-              `Bonjour ${user.name}, votre accès à TELC Simulator Pro se termine le ${endsOn}. Rien n’est prélevé automatiquement. Pour le renouveler : ${renewUrl}`,
+              `Bonjour ${user.name}, votre accès à Passéo se termine le ${endsOn}. Rien n’est prélevé automatiquement. Pour le renouveler : ${renewUrl}`,
             );
             return (
               <li key={user.id} className="flex flex-wrap items-center justify-between gap-2 py-3">

@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
 
-export const alt = "TELC Simulator Pro — entraînement à l’examen telc Deutsch B1 et B2";
+export const alt = "Passéo — entraînement à l’examen telc Deutsch B1 et B2";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -21,7 +21,7 @@ export default function Image() {
           borderTop: "24px solid #1d4ed8",
         }}
       >
-        <div style={{ display: "flex", fontSize: 32, letterSpacing: 4 }}>TELC SIMULATOR PRO</div>
+        <div style={{ display: "flex", fontSize: 32, letterSpacing: 4 }}>PASSÉO</div>
         <div style={{ display: "flex", flexDirection: "column" }}>
           <div style={{ display: "flex", fontSize: 72, lineHeight: 1.15 }}>
             Préparez l’examen telc Deutsch B1 et B2

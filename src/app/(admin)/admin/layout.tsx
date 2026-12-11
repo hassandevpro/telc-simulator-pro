@@ -15,11 +15,7 @@ export default async function AdminLayout({
   // Rôle relu EN BASE (pas dans le JWT) : un rôle révoqué n'ouvre plus rien.
   const role = await currentRole();
 
-  // Administration plateforme : SUPER_ADMIN uniquement. Un CENTER_ADMIN est
-  // redirigé vers son espace centre.
-  if (role === "CENTER_ADMIN") {
-    redirect("/center");
-  }
+  // Administration plateforme : SUPER_ADMIN uniquement.
   if (role !== "SUPER_ADMIN") {
     redirect("/login");
   }
@@ -32,7 +28,7 @@ export default async function AdminLayout({
             href="/admin"
             className="text-[13px] font-semibold tracking-wide"
           >
-            TELC SIMULATOR PRO — ADMINISTRATION
+            PASSÉO — ADMINISTRATION
           </Link>
           <nav className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px] text-muted">
             <Link href="/admin/exams" className="hover:text-foreground">
@@ -46,6 +42,9 @@ export default async function AdminLayout({
             </Link>
             <Link href="/admin/users" className="hover:text-foreground">
               Utilisateurs
+            </Link>
+            <Link href="/admin/orders" className="hover:text-foreground">
+              Commandes
             </Link>
             <Link href="/admin/payments" className="hover:text-foreground">
               Paiements

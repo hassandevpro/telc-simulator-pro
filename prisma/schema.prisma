@@ -48,6 +48,8 @@ enum SessionStatus {
 }
 
 model User {
+  orders        Order[]
+  entitlements  Entitlement[]
   id              String           @id @default(cuid())
   email           String           @unique
   // Null pour les comptes créés via Google (OAuth) : pas de mot de passe local.
@@ -71,7 +73,7 @@ model User {
   // Crédits de passage d'examen (anti-partage). 1 crédit = 1 examen, débité
   // au démarrage du chrono. Rechargés à chaque paiement (config/credits.ts).
   // Pour un étudiant de centre, le pool consommé est celui du propriétaire.
-  credits         Int              @default(2)
+  credits         Int              @default(0)
   // Rattachement à un centre de langue en tant qu'ÉTUDIANT membre.
   centerId        String?
   center          Center?          @relation("CenterMembers", fields: [centerId], references: [id])
@@ -204,6 +206,9 @@ model Payment {
   // ADD uniquement : jours facturés (repli si la période a expiré entre
   // l'initiation et le paiement : les sièges durent alors ce qui a été payé).
   periodDays   Int?
+  // Commande de pack réglée par ce paiement. Null = paiement antérieur aux packs.
+  orderId      String?
+  order        Order?          @relation(fields: [orderId], references: [id], onDelete: SetNull)
   status       PaymentStatus   @default(PENDING)
   createdAt    DateTime        @default(now())
   updatedAt    DateTime        @updatedAt
@@ -406,4 +411,61 @@ model AccessAdjustment {
 
   @@index([paymentRef])
   @@index([userId])
+}
+
+/// Pack vendu. Miroir de src/config/packs.ts (seule source des valeurs).
+model Pack {
+  id           String  @id
+  name         String
+  level        String // "B1" | "B2"
+  tier         String // "essentiel" | "reussite"
+  priceXaf     Int
+  durationDays Int
+  active       Boolean @default(true)
+  orders       Order[]
+}
+
+/// Commande d'un pack. Le statut ne change que par les fonctions SQL
+/// validate_order / reject_order / refund_order.
+model Order {
+  id               String       @id @default(cuid())
+  // Référence lisible que le client indique dans son paiement.
+  reference        String       @unique
+  userId           String
+  user             User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  packId           String
+  pack             Pack         @relation(fields: [packId], references: [id])
+  amountXaf        Int
+  status           String       @default("pending") // pending | paid | refunded | rejected
+  paymentMethod    String       @default("orange_money") // orange_money | camerpay | gift | legacy
+  payerPhone       String?
+  // Identifiant de transaction du paiement (saisi par le client ou reçu).
+  paymentReference String?
+  proofSubmittedAt DateTime?
+  examDate         DateTime?    @db.Date
+  createdAt        DateTime     @default(now())
+  paidAt           DateTime?
+  validatedBy      String?
+  entitlement      Entitlement?
+  payments         Payment[]
+
+  @@index([userId])
+  @@index([status, createdAt])
+}
+
+/// Droit d'accès aux examens d'un niveau, ouvert par une commande validée.
+model Entitlement {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  orderId   String    @unique
+  order     Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  level     String
+  tier      String
+  startsAt  DateTime
+  expiresAt DateTime
+  examDate  DateTime? @db.Date
+  revoked   Boolean   @default(false)
+
+  @@index([userId, level, expiresAt])
 }

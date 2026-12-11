@@ -21,13 +21,14 @@ export default async function PaymentPage({
 
   const payment = await db.payment.findFirst({
     where: { providerRef: ref, userId },
-    select: { status: true, createdAt: true, plan: true, amount: true, currency: true, seats: true },
+    select: { status: true, createdAt: true, plan: true, amount: true, currency: true, seats: true, order: { select: { pack: { select: { name: true, level: true } } } } },
   });
   if (!payment) notFound();
 
   const t = account[await getLocale()].tracker;
-  const offer =
-    payment.plan === "CENTER"
+  const offer = payment.order
+    ? `${payment.order.pack.name} ${payment.order.pack.level}`
+    : payment.plan === "CENTER"
       ? t.centerOffer(payment.seats ?? 0)
       : payment.plan === "PREMIUM"
         ? "Premium"
@@ -42,11 +43,7 @@ export default async function PaymentPage({
       <PaymentTracker
         reference={ref}
         initialState={paymentViewState(payment)}
-        successHref={
-          payment.plan === "CENTER"
-            ? "/center"
-            : `/dashboard?payment=success&ref=${encodeURIComponent(ref)}`
-        }
+        successHref="/dashboard"
       />
     </section>
   );

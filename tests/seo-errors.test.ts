@@ -23,7 +23,7 @@ test("adresse publique : APP_URL, sinon le domaine Vercel, sinon le poste local"
 test("plan du site : pages publiques et leçons, aucun espace privé", async () => {
   const sitemap = (await import("@/app/sitemap")).default;
   const paths = sitemap().map((entry) => new URL(entry.url).pathname);
-  for (const path of ["/", "/pricing", "/vorbereitung", ...LEGAL_PAGES.map((p) => p.href), ...allLessonSlugs().map((s) => `/vorbereitung/${s}`)]) {
+  for (const path of ["/", "/packs", "/vorbereitung", ...LEGAL_PAGES.map((p) => p.href), ...allLessonSlugs().map((s) => `/vorbereitung/${s}`)]) {
     assert.ok(paths.includes(path), path);
   }
   const robots = (await import("@/app/robots")).default;

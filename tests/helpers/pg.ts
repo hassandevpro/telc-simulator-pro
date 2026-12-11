@@ -69,10 +69,43 @@ export interface SeedUser {
   role?: "STUDENT" | "CENTER_ADMIN" | "SUPER_ADMIN";
   centerId?: string | null;
   centerJoinedAt?: Date | null;
+  /** Pack B2 actif. Par défaut : oui pour un plan payant non expiré. */
+  pack?: boolean;
+}
+
+/** Commande validée + droit d'accès, comme après une validation admin. */
+export async function givePack(
+  db: Db,
+  userId: string,
+  options: { level?: "B1" | "B2"; startsAt?: Date; expiresAt?: Date; revoked?: boolean } = {},
+) {
+  const level = options.level ?? "B2";
+  const id = `${userId}-${level}-${Math.random().toString(36).slice(2, 8)}`;
+  await db.order.create({
+    data: {
+      id,
+      reference: `T-${id}`,
+      userId,
+      packId: `essentiel_${level.toLowerCase()}`,
+      amountXaf: 7500,
+      status: "paid",
+      entitlement: {
+        create: {
+          userId,
+          level,
+          tier: "essentiel",
+          startsAt: options.startsAt ?? new Date(Date.now() - 60_000),
+          expiresAt: options.expiresAt ?? new Date(Date.now() + 10 * DAY),
+          revoked: options.revoked ?? false,
+        },
+      },
+    },
+  });
+  return id;
 }
 
 export async function createUser(db: Db, user: SeedUser) {
-  return db.user.create({
+  const created = await db.user.create({
     data: {
       id: user.id,
       email: `${user.id}@test.local`,
@@ -88,6 +121,13 @@ export async function createUser(db: Db, user: SeedUser) {
       centerJoinedAt: user.centerJoinedAt ?? null,
     },
   });
+  const paying =
+    (user.plan ?? "STUDENT") !== "FREE" &&
+    (user.planExpiresAt === undefined ||
+      user.planExpiresAt === null ||
+      user.planExpiresAt.getTime() > Date.now());
+  if (user.pack ?? paying) await givePack(db, user.id);
+  return created;
 }
 
 /**

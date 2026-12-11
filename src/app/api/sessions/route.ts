@@ -125,8 +125,8 @@ export async function POST(request: Request) {
     if (!(await hasExamAccess(userId, examId))) {
       return NextResponse.json(
         {
-          error: "Für diesen Modelltest ist ein kostenpflichtiger Plan nötig.",
-          code: "PLAN_REQUIRED",
+          error: "Für diesen Modelltest ist ein aktives Paket nötig.",
+          code: "PACK_REQUIRED",
         },
         { status: 403 },
       );

@@ -9,10 +9,9 @@ import { account } from "@/i18n/messages/account";
 export interface AccountMenuProps {
   name: string;
   email: string;
-  plan: string;
-  credits: number;
+  /** Accès en cours, déjà mis en forme (« B2 · jusqu'au … »). */
+  access: string;
   isSuperAdmin: boolean;
-  ownsCenter: boolean;
 }
 
 /** Initiales à partir du nom (ou de l'e-mail en repli). */
@@ -25,16 +24,14 @@ function initials(name: string, email: string): string {
 
 /**
  * Menu compte (façon ChatGPT) : avatar en haut à droite qui ouvre un panneau
- * avec les infos du compte, le plan et le solde de crédits, un accès rapide
- * au changement de plan, aux espaces admin/centre, et à la déconnexion.
+ * avec les infos du compte, le pack actif, les commandes, l'administration
+ * et la déconnexion.
  */
 export function AccountMenu({
   name,
   email,
-  plan,
-  credits,
+  access,
   isSuperAdmin,
-  ownsCenter,
 }: AccountMenuProps) {
   const dictionary = account[useLocale()];
   const t = dictionary.menu;
@@ -80,15 +77,9 @@ export function AccountMenu({
           </div>
 
           <div className="border-t border-border px-3 py-2">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-3">
               <span className="text-muted">{t.plan}</span>
-              <span className="font-medium">{dictionary.plans[plan] ?? plan}</span>
-            </div>
-            <div className="mt-1 flex items-center justify-between">
-              <span className="text-muted">{t.balance}</span>
-              <span className="font-medium">
-                {isSuperAdmin ? "∞" : dictionary.credits(credits)}
-              </span>
+              <span className="text-right font-medium">{access}</span>
             </div>
           </div>
 
@@ -102,17 +93,12 @@ export function AccountMenu({
             <MenuLink href="/dashboard/billing" onClick={() => setOpen(false)}>
               {t.payments}
             </MenuLink>
-            <MenuLink href="/pricing" onClick={() => setOpen(false)}>
+            <MenuLink href="/packs" onClick={() => setOpen(false)}>
               {t.changePlan}
             </MenuLink>
             {isSuperAdmin ? (
               <MenuLink href="/admin" onClick={() => setOpen(false)}>
                 {t.admin}
-              </MenuLink>
-            ) : null}
-            {ownsCenter ? (
-              <MenuLink href="/center" onClick={() => setOpen(false)}>
-                {t.center}
               </MenuLink>
             ) : null}
           </div>

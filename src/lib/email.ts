@@ -8,12 +8,12 @@ import { email as messages } from "@/i18n/messages/email";
  * production, le lien est journalisé pour que le flux reste testable.
  * Variables d'environnement :
  *  - RESEND_API_KEY : clé API Resend.
- *  - EMAIL_FROM     : expéditeur vérifié (ex. "TELC Simulator <no-reply@ton-domaine>").
+ *  - EMAIL_FROM     : expéditeur vérifié (ex. "Passéo <no-reply@ton-domaine>").
  *                     À défaut, le domaine de test Resend (onboarding@resend.dev).
  */
 
 const FROM =
-  process.env.EMAIL_FROM ?? "TELC Simulator Pro <onboarding@resend.dev>";
+  process.env.EMAIL_FROM ?? "Passéo <onboarding@resend.dev>";
 
 async function send(options: {
   to: string;
@@ -104,7 +104,7 @@ export async function sendPaymentReceiptEmail(
 
   await send({
     to,
-    subject: "Votre paiement est confirmé – TELC Simulator Pro",
+    subject: "Votre paiement est confirmé – Passéo",
     html: `
   <div style="font-family:system-ui,-apple-system,Segoe UI,sans-serif;max-width:520px;margin:0 auto;color:#111">
     <h2 style="font-size:18px">Paiement confirmé</h2>
@@ -121,12 +121,12 @@ export async function sendRenewalReminderEmail(
   to: string,
   reminder: { endsOn: string; renewUrl: string },
 ): Promise<void> {
-  const intro = `Votre accès payant à TELC Simulator Pro se termine le ${reminder.endsOn}.`;
+  const intro = `Votre accès payant à Passéo se termine le ${reminder.endsOn}.`;
   const detail =
     "Rien n’est prélevé automatiquement. Pour continuer à utiliser les examens payants après cette date, vous pouvez renouveler en un paiement.";
   await send({
     to,
-    subject: `Votre accès se termine le ${reminder.endsOn} – TELC Simulator Pro`,
+    subject: `Votre accès se termine le ${reminder.endsOn} – Passéo`,
     html: wrap(
       "Votre accès arrive à échéance",
       `${intro}<br>${detail}`,

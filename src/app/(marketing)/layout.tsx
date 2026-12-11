@@ -22,13 +22,13 @@ export default async function MarketingLayout({
       <header className="border-b border-border">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
           <Link href="/" className="text-[13px] font-semibold tracking-wide">
-            TELC SIMULATOR PRO
+            PASSÉO
           </Link>
           <nav className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px] text-muted">
             <Link href="/vorbereitung" className="hover:text-foreground">
               {t.nav.preparation}
             </Link>
-            <Link href="/pricing" className="hover:text-foreground">
+            <Link href="/packs" className="hover:text-foreground">
               {t.nav.pricing}
             </Link>
             {loggedIn ? (

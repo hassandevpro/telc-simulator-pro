@@ -114,60 +114,6 @@ async function startedSession(userId: string, sessionId: string) {
 
 /* ─────────────────────────────── Crédits ─────────────────────────────── */
 
-test("1. zéro crédit : démarrage d'un examen payant refusé (402), rien n'est ouvert", { skip: integrationSkip }, async () => {
-  await createUser(db, { id: "u0", credits: 0 });
-  auth.userId = "u0";
-  assert.equal((await create("s0")).status, 200);
-
-  const response = await start("s0");
-  assert.equal(response.status, 402);
-  assert.equal((await response.json()).code, "NO_CREDITS");
-
-  const row = await sessionRow("s0");
-  assert.equal(row.status, "AUDIO_CHECK");
-  assert.equal(row.startedAt, null);
-  assert.equal(await credits("u0"), 0);
-});
-
-test("2. deux démarrages SIMULTANÉS avec un seul crédit : une seule session ouverte", { skip: integrationSkip }, async () => {
-  await createUser(db, { id: "u1", credits: 1 });
-  auth.userId = "u1";
-  for (const id of ["sa", "sb", "sc", "sd"]) assert.equal((await create(id)).status, 200);
-
-  const responses = await Promise.all(["sa", "sb", "sc", "sd"].map((id) => start(id)));
-  const statuses = responses.map((response) => response.status).sort();
-  assert.deepEqual(statuses, [200, 402, 402, 402]);
-
-  assert.equal(await credits("u1"), 0);
-  const open = await db.examSession.count({ where: { userId: "u1", status: "IN_PROGRESS" } });
-  assert.equal(open, 1);
-  // Les démarrages refusés sont ANNULÉS : pas d'ancre de timer posée.
-  const anchored = await db.examSession.count({ where: { userId: "u1", startedAt: { not: null } } });
-  assert.equal(anchored, 1);
-});
-
-test("2b. même session démarrée deux fois en parallèle : un seul débit", { skip: integrationSkip }, async () => {
-  await createUser(db, { id: "u1", credits: 3 });
-  auth.userId = "u1";
-  await create("s1");
-  const responses = await Promise.all([start("s1"), start("s1"), start("s1")]);
-  assert.deepEqual(responses.map((response) => response.status), [200, 200, 200]);
-  assert.equal(await credits("u1"), 2);
-  assert.equal((await sessionRow("s1")).creditStatus, "CHARGED");
-});
-
-test("le débit a lieu au DÉMARRAGE (et non à la remise) ; rejouer un examen fait est gratuit", { skip: integrationSkip }, async () => {
-  await createUser(db, { id: "u1", credits: 2 });
-  await startedSession("u1", "s1");
-  assert.equal(await credits("u1"), 1);
-  assert.equal((await submit("s1")).status, 200);
-  assert.equal(await credits("u1"), 1, "la remise ne débite pas une 2e fois");
-
-  await startedSession("u1", "s2");
-  assert.equal(await credits("u1"), 1, "rejeu d'un examen déjà terminé : gratuit");
-  assert.equal((await sessionRow("s2")).creditStatus, "EXEMPT");
-});
-
 test("startedAt envoyé par le client (dans le futur) : ignoré, l'heure serveur fait foi", { skip: integrationSkip }, async () => {
   await createUser(db, { id: "u1", credits: 1 });
   auth.userId = "u1";
@@ -176,15 +122,6 @@ test("startedAt envoyé par le client (dans le futur) : ignoré, l'heure serveur
   await start("s1", { startedAt: Date.now() + 30 * DAY });
   const startedAt = (await sessionRow("s1")).startedAt!.getTime();
   assert.ok(startedAt >= before - 1000 && startedAt <= Date.now() + 1000);
-});
-
-test("plan expiré entre la création et le démarrage : démarrage refusé (403)", { skip: integrationSkip }, async () => {
-  await createUser(db, { id: "u1", credits: 5 });
-  auth.userId = "u1";
-  await create("s1");
-  await db.user.update({ where: { id: "u1" }, data: { planExpiresAt: new Date(Date.now() - DAY) } });
-  assert.equal((await start("s1")).status, 403);
-  assert.equal(await credits("u1"), 5);
 });
 
 /* ────────────────────────── Remise et correction ─────────────────────── */
@@ -332,7 +269,7 @@ test("6. session expirée : jamais réactivée (POST et PATCH IN_PROGRESS refus�
   assert.equal((await patch("s1", { op: "status", status: "IN_PROGRESS" })).status, 409);
   assert.equal((await answer("s1", { [exam.q1]: "x" })).status, 409);
   assert.equal((await sessionRow("s1")).status, "EXPIRED");
-  assert.equal(await credits("u1"), 1, "aucun nouveau débit");
+  assert.equal(await credits("u1"), 2, "aucun débit de crédit");
 
   // Une session expirée peut toujours être REMISE (on corrige l'enregistré).
   assert.equal((await submit("s1")).status, 200);
@@ -434,24 +371,3 @@ test("audios consommés : un save ne peut pas les effacer (union)", { skip: inte
 });
 
 /* ──────────────────────── Sessions historiques ───────────────────────── */
-
-test("session HISTORIQUE (démarrée avant la migration) : l'ancien débit s'applique à la remise", { skip: integrationSkip }, async () => {
-  await createUser(db, { id: "u1", credits: 2 });
-  await db.examSession.create({
-    data: {
-      id: "legacy",
-      userId: "u1",
-      examId: exam.examId,
-      status: "IN_PROGRESS",
-      startedAt: new Date(),
-      creditStatus: null,
-    },
-  });
-  auth.userId = "u1";
-  assert.equal((await submit("legacy")).status, 200);
-  assert.equal(await credits("u1"), 1);
-  assert.equal((await sessionRow("legacy")).creditStatus, "CHARGED_AT_SUBMIT");
-  // Une 2e remise ne redébite pas.
-  await submit("legacy");
-  assert.equal(await credits("u1"), 1);
-});

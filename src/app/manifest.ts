@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "TELC Simulator Pro",
-    short_name: "TELC Simulator",
+    name: "Passéo",
+    short_name: "Passéo",
     description: "Entraînement à l’examen telc Deutsch B1 et B2.",
     lang: "fr",
     start_url: "/",

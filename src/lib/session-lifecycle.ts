@@ -1,6 +1,5 @@
 import "server-only";
 import { getStructureForLevel } from "@/config/exam-structure";
-import { creditAccountFor } from "@/lib/center-seats";
 import { db } from "@/lib/db";
 import { hasExamAccess } from "@/lib/exam-access";
 import { getExamScoringData } from "@/lib/exam-content";
@@ -20,8 +19,7 @@ import type { AnswerMap, AnswerValue } from "@/types/session";
  *
  * Le navigateur ne fait que DEMANDER une transition ; chacune est vérifiée
  * et exécutée ici, dans une transaction PostgreSQL :
- *  - start  : pose startedAt (heure SERVEUR) et débite 1 crédit, ensemble ;
- *             un débit impossible annule le démarrage ;
+ *  - start  : vérifie le pack actif puis pose startedAt (heure SERVEUR) ;
  *  - answer : accepté seulement en IN_PROGRESS et avant l'échéance ;
  *  - submit : clôt la session, corrige les réponses PERSISTÉES et écrit le
  *             résultat, une seule fois ;
@@ -36,8 +34,6 @@ import type { AnswerMap, AnswerValue } from "@/types/session";
  * seconde peut arriver un peu après. Elle ne prolonge pas l'épreuve affichée.
  */
 export const ANSWER_GRACE_MS = 60_000;
-
-type Tx = Prisma.TransactionClient;
 
 export interface LifecycleError {
   ok: false;
@@ -93,21 +89,13 @@ export async function expireIfOverdue(row: {
 
 /* ─────────────────────────────── Démarrage ─────────────────────────────── */
 
-class NoCreditsError extends Error {}
-
 export type StartResult = { ok: true; alreadyStarted: boolean } | LifecycleError;
 
 /**
  * Démarre l'épreuve : AUDIO_CHECK → IN_PROGRESS, startedAt = maintenant
- * (serveur), et débit d'UN crédit dans la MÊME transaction.
- *
- * Concurrence :
- *  - deux démarrages de la même session : le second attend le verrou de
- *    ligne posé par l'UPDATE conditionnel du premier, puis ne trouve plus de
- *    ligne AUDIO_CHECK et ne débite rien ;
- *  - deux sessions démarrées en même temps avec un seul crédit : le débit
- *    `credits > 0` est un UPDATE conditionnel sous verrou ; le second voit 0,
- *    échoue, et SON démarrage est annulé avec la transaction.
+ * (serveur). Un pack actif suffit : relances illimitées, aucun crédit débité.
+ * Deux démarrages simultanés : l'UPDATE conditionnel n'en laisse passer qu'un.
+ * creditStatus reste renseigné (« EXEMPT ») pour l'historique.
  */
 export async function startSession(
   sessionId: string,
@@ -126,94 +114,17 @@ export async function startSession(
     return fail(409, "INVALID_TRANSITION", "Diese Prüfung kann nicht mehr gestartet werden.");
   }
 
-  // Le droit se vérifie à l'ENTRÉE : un plan expiré entre la création de la
+  // Le droit se vérifie à l'ENTRÉE : un pack expiré entre la création de la
   // session et le test casque ne donne pas accès à l'épreuve.
   if (!(await hasExamAccess(userId, row.examId))) {
-    return fail(403, "PLAN_REQUIRED", "Für diesen Modelltest ist ein kostenpflichtiger Plan nötig.");
+    return fail(403, "PACK_REQUIRED", "Für diesen Modelltest ist ein aktives Paket nötig.");
   }
 
-  try {
-    return await db.$transaction(async (tx) => {
-      const claimed = await tx.examSession.updateMany({
-        where: { id: sessionId, userId, status: "AUDIO_CHECK", startedAt: null },
-        data: { status: "IN_PROGRESS", startedAt: new Date() },
-      });
-      // Démarrée par une requête concurrente, qui a géré le crédit.
-      if (claimed.count === 0) return { ok: true as const, alreadyStarted: true };
-
-      const charge = await decideCharge(tx, userId, row.examId, sessionId);
-      if (charge.kind === "charge") {
-        const debited = await tx.user.updateMany({
-          where: { id: charge.accountId, credits: { gt: 0 } },
-          data: { credits: { decrement: 1 } },
-        });
-        if (debited.count === 0) throw new NoCreditsError();
-      }
-      await tx.examSession.update({
-        where: { id: sessionId },
-        data: {
-          creditStatus: charge.kind === "charge" ? "CHARGED" : "EXEMPT",
-          // Compte débité : c'est lui qu'un remboursement manuel recrédite.
-          creditAccountId: charge.kind === "charge" ? charge.accountId : null,
-        },
-      });
-      return { ok: true as const, alreadyStarted: false };
-    });
-  } catch (cause) {
-    if (cause instanceof NoCreditsError) {
-      return fail(402, "NO_CREDITS", "Keine Credits mehr. Bitte Abo verlängern oder upgraden.");
-    }
-    throw cause;
-  }
-}
-
-type Charge = { kind: "exempt" } | { kind: "charge"; accountId: string };
-
-/**
- * Règles métier inchangées : SUPER_ADMIN exempté ; rejouer un examen déjà
- * terminé est gratuit ; un membre de centre (siège actif) consomme le pool
- * du propriétaire.
- */
-async function decideCharge(
-  tx: Tx | typeof db,
-  userId: string,
-  examId: string,
-  sessionId: string,
-): Promise<Charge> {
-  const me = await tx.user.findUnique({ where: { id: userId }, select: { role: true } });
-  if (me?.role === "SUPER_ADMIN") return { kind: "exempt" };
-
-  const alreadyDone = await tx.examSession.findFirst({
-    where: {
-      userId,
-      examId,
-      status: { in: ["SUBMITTED", "SCORED"] },
-      id: { not: sessionId },
-    },
-    select: { id: true },
+  const claimed = await db.examSession.updateMany({
+    where: { id: sessionId, userId, status: "AUDIO_CHECK", startedAt: null },
+    data: { status: "IN_PROGRESS", startedAt: new Date(), creditStatus: "EXEMPT" },
   });
-  if (alreadyDone) return { kind: "exempt" };
-
-  return { kind: "charge", accountId: await creditAccountFor(tx, userId) };
-}
-
-/**
- * Ce que coûtera le démarrage, pour le LUI DIRE avant : même décision que le
- * débit réel (decideCharge), sans rien écrire. Affiché dans la confirmation
- * du test casque — le débit, lui, reste décidé par startSession.
- */
-export async function previewCreditCharge(
-  userId: string,
-  sessionId: string,
-  examId: string,
-): Promise<{ charge: boolean; balance: number }> {
-  const charge = await decideCharge(db, userId, examId, sessionId);
-  const accountId = charge.kind === "charge" ? charge.accountId : await creditAccountFor(db, userId);
-  const account = await db.user.findUnique({
-    where: { id: accountId },
-    select: { credits: true },
-  });
-  return { charge: charge.kind === "charge", balance: account?.credits ?? 0 };
+  return { ok: true, alreadyStarted: claimed.count === 0 };
 }
 
 /* ──────────────────────────────── Réponses ─────────────────────────────── */
@@ -364,8 +275,6 @@ export type SubmitResult = { ok: true; score: SessionScore } | LifecycleError;
  *     le résultat déjà écrit (idempotence) ;
  *  2. correction des réponses PERSISTÉES, contre les clés serveur ;
  *  3. écriture du résultat par le serveur.
- * Une session historique (démarrée avant le débit au démarrage) subit ici
- * l'ancien débit à la remise, pour ne pas devenir gratuite.
  */
 export async function submitSession(
   sessionId: string,
@@ -379,7 +288,6 @@ export async function submitSession(
       status: true,
       startedAt: true,
       submittedAt: true,
-      creditStatus: true,
       exam: { select: { level: true } },
       result: { select: { sectionScores: true } },
     },
@@ -414,18 +322,6 @@ export async function submitSession(
         select: { sectionScores: true },
       });
       return existing ? (existing.sectionScores as unknown as SessionScore) : null;
-    }
-
-    if (row.creditStatus === null) {
-      const accountId = await creditAccountFor(tx, userId);
-      await tx.user.updateMany({
-        where: { id: accountId, credits: { gt: 0 } },
-        data: { credits: { decrement: 1 } },
-      });
-      await tx.examSession.update({
-        where: { id: sessionId },
-        data: { creditStatus: "CHARGED_AT_SUBMIT", creditAccountId: accountId },
-      });
     }
 
     const stored = await tx.answer.findMany({

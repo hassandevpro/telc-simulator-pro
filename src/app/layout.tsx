@@ -11,11 +11,11 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     // Rend absolues les adresses relatives (image de partage, adresse canonique).
     metadataBase: new URL(siteUrl()),
-    title: "TELC Simulator Pro",
+    title: "Passéo",
     description: common[locale].meta.description,
     openGraph: {
       type: "website",
-      siteName: "TELC Simulator Pro",
+      siteName: "Passéo",
       locale: locale === "de" ? "de_DE" : "fr_FR",
     },
     twitter: { card: "summary_large_image" },

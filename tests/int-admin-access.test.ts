@@ -26,7 +26,6 @@ let db: typeof import("@/lib/db").db;
 let adjust: typeof import("@/lib/admin-access").adjustAccess;
 let listRoute: (request: Request) => Promise<Response>;
 let adjustRoute: (request: Request) => Promise<Response>;
-let quoteRoute: (request: Request) => Promise<Response>;
 
 before(async () => {
   if (integrationSkip) return;
@@ -34,7 +33,6 @@ before(async () => {
   adjust = (await import("@/lib/admin-access")).adjustAccess;
   listRoute = (await import("@/app/api/admin/payments/route")).GET;
   adjustRoute = (await import("@/app/api/admin/payments/adjust/route")).POST;
-  quoteRoute = (await import("@/app/api/center/quote/route")).GET;
 });
 beforeEach(async () => {
   if (integrationSkip) return;
@@ -267,27 +265,4 @@ run("API : un candidat ne peut ni lister ni ajuster ; l'admin ajuste et c'est jo
   assert.equal((await adjustRoute(jsonRequest("/api/admin/payments/adjust", "POST", body))).status, 409);
   assert.equal((await account("a")).credits, 3);
   assert.equal((await db.accessAdjustment.findFirstOrThrow()).adminId, "admin");
-});
-
-run("devis Centre : moyens secondaires seulement s'ils sont configurés, numéro du compte", async () => {
-  await createUser(db, { id: "a" });
-  await db.user.update({ where: { id: "a" }, data: { phone: "699000000" } });
-  const saved = [process.env.STRIPE_SECRET_KEY, process.env.FLW_SECRET_KEY];
-  delete process.env.STRIPE_SECRET_KEY;
-  delete process.env.FLW_SECRET_KEY;
-  try {
-    const quote = async () =>
-      (await (await quoteRoute(jsonRequest("/api/center/quote?seats=3", "GET"))).json()) as {
-        providers: { stripe: boolean; flutterwave: boolean };
-        payerPhone: string;
-      };
-    assert.equal((await quote()).payerPhone, "", "anonyme : aucun numéro");
-    auth.id = "a";
-    const mine = await quote();
-    assert.equal(mine.payerPhone, "699000000");
-    assert.deepEqual(mine.providers, { stripe: false, flutterwave: false });
-  } finally {
-    if (saved[0]) process.env.STRIPE_SECRET_KEY = saved[0];
-    if (saved[1]) process.env.FLW_SECRET_KEY = saved[1];
-  }
 });

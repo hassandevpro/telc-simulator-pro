@@ -19,10 +19,10 @@ export const config = {
   matcher: [
     "/dashboard/:path*",
     "/payment/:path*",
+    "/checkout/:path*",
+    "/orders/:path*",
     "/results/:path*",
     "/admin/:path*",
-    "/center/:path*",
-    "/join/:path*",
     "/session/:path*",
     "/audio-check",
   ],

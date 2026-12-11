@@ -7,6 +7,7 @@ import { creditsForPlan } from "@/config/credits";
 import { creditsForGrant, grantWindow } from "@/lib/center-pricing";
 import { memberHasActiveSeat, seatPeriodState } from "@/lib/center-seats";
 import { sendPaymentReceiptSafely } from "@/lib/payment-receipt";
+import { grantLegacyPackSafely, validateOrder } from "@/lib/entitlements";
 import type { Prisma } from "@/generated/prisma/client";
 
 /**
@@ -58,6 +59,16 @@ export async function activatePlanByRef(providerRef: string): Promise<boolean> {
       if (!payment) return false; // référence inconnue
       if (claimed.count === 0) return true; // déjà traité — aucun effet
       activatedNow = true;
+
+      // Paiement d'un pack : la commande est validée dans la MÊME transaction.
+      if (payment.orderId) {
+        await tx.order.updateMany({
+          where: { id: payment.orderId, status: { not: "paid" } },
+          data: { paymentReference: payment.providerTxId ?? payment.providerRef },
+        });
+        await validateOrder(payment.orderId, null, tx);
+        return true;
+      }
 
       const now = Date.now();
       const user = await tx.user.findUnique({
@@ -146,7 +157,10 @@ export async function activatePlanByRef(providerRef: string): Promise<boolean> {
   );
   // Après le COMMIT seulement : un e-mail ne doit ni précéder les droits, ni
   // pouvoir annuler leur octroi.
-  if (activatedNow) await sendPaymentReceiptSafely(providerRef);
+  if (activatedNow) {
+    await grantLegacyPackSafely(providerRef);
+    await sendPaymentReceiptSafely(providerRef);
+  }
   return found;
 }
 

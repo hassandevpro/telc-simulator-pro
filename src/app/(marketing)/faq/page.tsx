@@ -1,9 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LegalPage } from "@/components/legal/LegalPage";
-import { PLAN_CREDITS } from "@/config/credits";
-import { CAMERPAY_MTN_ENABLED } from "@/config/payments";
-import { PLAN_PRICES } from "@/config/pricing";
+import { GUARANTEE } from "@/config/packs";
 import { common } from "@/i18n/messages/common";
 import { faq } from "@/i18n/messages/faq";
 import { getLocale } from "@/i18n/server";
@@ -18,9 +16,7 @@ export default async function FaqPage() {
   const t = faq[locale];
   const items = t.items({
     notAffiliated: common[locale].footer.notAffiliated,
-    demoCredits: PLAN_CREDITS.FREE,
-    days: PLAN_PRICES.STUDENT.durationDays,
-    mtn: CAMERPAY_MTN_ENABLED,
+    guarantee: GUARANTEE[locale],
   });
 
   return (

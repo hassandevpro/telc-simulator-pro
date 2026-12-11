@@ -17,10 +17,8 @@ export interface StartExamCardProps {
   /** Id du candidat connecté — estampillé sur la session pour cloisonner
    * l'historique par utilisateur sur un poste partagé. */
   ownerKey?: string;
-  /** Le candidat a déjà terminé cet examen (rejouable sans coût de crédit). */
+  /** Le candidat a déjà terminé cet examen. */
   done?: boolean;
-  /** Bloqué faute de crédits (et examen pas encore fait). */
-  blocked?: boolean;
 }
 
 /**
@@ -31,8 +29,8 @@ export interface StartExamCardProps {
  *
  * Le cookie `telc-exam-{sessionId}` a été SUPPRIMÉ (faille F1) : les pages
  * serveur lisent désormais l'examen de la session en base. Le serveur refuse
- * la création si le plan ne couvre pas l'examen demandé (403) — on renvoie
- * alors vers les tarifs.
+ * la création si aucun pack actif ne couvre l'examen demandé (403) — on renvoie
+ * alors vers les packs.
  */
 export function StartExamCard({
   examId,
@@ -40,7 +38,6 @@ export function StartExamCard({
   level,
   ownerKey,
   done = false,
-  blocked = false,
 }: StartExamCardProps) {
   const t = account[useLocale()].startExam;
   const minutes = getStructureForLevel(level as Level).schriftlichePruefung.durationMinutes;
@@ -61,10 +58,10 @@ export function StartExamCard({
     try {
       await sessionRepository.save(state);
     } catch {
-      // Refus serveur (plan insuffisant, ou indisponibilité) : on ne laisse
+      // Refus serveur (aucun pack actif, ou indisponibilité) : on ne laisse
       // pas le bouton bloqué en « Wird geöffnet… ».
       setStarting(false);
-      router.push("/pricing");
+      router.push("/packs");
       return;
     }
     router.push(`/session/${sessionId}/lesen/teil-1`);
@@ -82,21 +79,12 @@ export function StartExamCard({
           ) : null}
         </p>
         <p className="mt-0.5 text-[12px] text-muted">
-          {t.details(level, minutes)} · {done ? t.free : t.oneCredit}
+          {t.details(level, minutes)}
         </p>
       </div>
-      {blocked ? (
-        <span className="text-[12px] text-muted">
-          {t.noCredits}{" "}
-          <a href="/pricing" className="text-accent underline underline-offset-2">
-            {t.renew}
-          </a>
-        </span>
-      ) : (
-        <Button variant="primary" onClick={() => void start()} disabled={starting}>
-          {starting ? t.starting : t.start}
-        </Button>
-      )}
+      <Button variant="primary" onClick={() => void start()} disabled={starting}>
+        {starting ? t.starting : t.start}
+      </Button>
     </Card>
   );
 }

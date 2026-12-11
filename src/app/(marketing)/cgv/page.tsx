@@ -1,26 +1,23 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Fill, LegalPage, Section } from "@/components/legal/LegalPage";
-import { CENTER_CREDITS_PER_SEAT, PLAN_CREDITS } from "@/config/credits";
 import { NOT_AFFILIATED_FR } from "@/config/legal";
-import { CENTER_SEAT_PRICE, PLAN_PRICES } from "@/config/pricing";
-import { formatAmountFr } from "@/lib/payments/payment-state";
+import { GUARANTEE, PACK_TIERS, formatXaf } from "@/config/packs";
 
 export const metadata: Metadata = {
   description:
-    "Conditions d’utilisation et de vente du simulateur : offres, paiement, crédits et durée d’accès.",
+    "Conditions d’utilisation et de vente du simulateur : packs, paiement et durée d’accès.",
   alternates: { canonical: "/cgv" },
-  title: "Conditions générales d’utilisation et de vente — TELC Simulator Pro",
+  title: "Conditions générales d’utilisation et de vente — Passéo",
 };
 
-/** CGU / CGV. Les prix, durées et crédits viennent de la configuration. */
+/** CGU / CGV. Les prix, durées et garantie viennent de config/packs.ts. */
 export default function TermsPage() {
-  const { STUDENT, PREMIUM } = PLAN_PRICES;
   return (
     <LegalPage title="Conditions générales d’utilisation et de vente" dated>
       <Section title="1. Le service">
         <p>
-          TELC Simulator Pro est un simulateur en ligne d’entraînement à l’examen telc
+          Passéo est un simulateur en ligne d’entraînement à l’examen telc
           Deutsch B1/B2, édité par <Fill field="publisherName" />. Les examens sont en
           allemand. {NOT_AFFILIATED_FR}
         </p>
@@ -41,59 +38,36 @@ export default function TermsPage() {
         <p>Les sujets, textes et audios ne peuvent pas être copiés ni rediffusés.</p>
       </Section>
 
-      <Section title="3. Offres et prix">
+      <Section title="3. Packs et prix">
         <ul>
-          <li>
-            Gratuit : l’examen de démonstration, avec {PLAN_CREDITS.FREE} crédits à la
-            création du compte.
-          </li>
-          <li>
-            Student : {formatAmountFr(STUDENT.xaf, "XAF")} pour {STUDENT.durationDays}{" "}
-            jours d’accès aux examens publiés, avec {PLAN_CREDITS.STUDENT} crédits.
-          </li>
-          <li>
-            Premium : {formatAmountFr(PREMIUM.xaf, "XAF")} pour {PREMIUM.durationDays}{" "}
-            jours d’accès aux examens publiés, avec {PLAN_CREDITS.PREMIUM} crédits.
-          </li>
-          <li>
-            Centre : {formatAmountFr(CENTER_SEAT_PRICE.xaf, "XAF")} par place pour{" "}
-            {CENTER_SEAT_PRICE.durationDays} jours. Chaque place ajoute{" "}
-            {CENTER_CREDITS_PER_SEAT} crédits à une réserve commune du centre. Des places
-            ajoutées en cours de période sont facturées au prorata des jours restants.
-          </li>
+          {PACK_TIERS.map((pack) => (
+            <li key={pack.tier}>
+              {pack.name} : {formatXaf(pack.priceXaf)} pour {pack.durationDays} jours d’accès
+              aux examens publiés du niveau choisi, sans limite de relance.
+            </li>
+          ))}
         </ul>
-        <p>
-          Le prix à payer est affiché avant la confirmation. Pour un paiement par carte en
-          euros, le montant en euros est affiché par le prestataire de paiement.
-        </p>
+        <p>Le prix à payer est affiché avant la confirmation.</p>
       </Section>
 
       <Section title="4. Paiement et accès">
         <p>
-          Le paiement est ponctuel : il n’y a ni abonnement automatique ni prélèvement.
-          L’accès est activé lorsque le prestataire de paiement confirme le paiement au
-          serveur du site. Fermer ou rouvrir la page de retour ne change rien à
-          l’activation.
+          Le paiement est unique : il n’y a ni abonnement automatique ni prélèvement. Pour
+          un transfert Orange Money, l’accès est ouvert après vérification du paiement par
+          notre équipe. Pour un paiement CamerPay, il est ouvert lorsque le prestataire
+          confirme le paiement au serveur du site.
         </p>
         <ul>
-          <li>Un nouvel achat prolonge un accès encore valable et ajoute ses crédits.</li>
-          <li>L’offre Student ne peut pas être achetée pendant un accès Premium en cours.</li>
-          <li>
-            Si un paiement Student est confirmé alors qu’un accès Premium est actif, sa
-            valeur est convertie en jours Premium, au prorata des prix.
-          </li>
-          <li>
-            Votre opérateur Mobile Money ou votre banque peut appliquer ses propres frais.
-          </li>
+          <li>Un nouveau pack du même niveau ajoute sa durée à un accès encore valable.</li>
+          <li>Après la fin du pack, les anciens résultats restent consultables.</li>
+          <li>Votre opérateur Mobile Money peut appliquer ses propres frais.</li>
         </ul>
       </Section>
 
-      <Section title="5. Crédits">
+      <Section title="5. Garantie et remboursement">
         <p>
-          1 crédit = 1 examen complet. Les conditions d’utilisation, de restitution et de
-          remboursement sont décrites sur la page{" "}
-          <Link href="/remboursement">Remboursement et crédits</Link>, qui fait partie de
-          ces conditions.
+          {GUARANTEE.fr} Voir la page <Link href="/remboursement">Remboursement</Link>, qui
+          fait partie de ces conditions.
         </p>
       </Section>
 

@@ -1,4 +1,4 @@
-/** Page FAQ. Les crédits, durées et moyens de paiement viennent de la configuration. */
+/** Page FAQ. La garantie et les moyens de paiement viennent de la configuration. */
 
 export interface FaqItem {
   q: string;
@@ -10,35 +10,32 @@ export interface FaqItem {
 
 const fr = {
   title: "Questions fréquentes",
-  metaTitle: "Questions fréquentes — TELC Simulator Pro",
-  metaDescription: "Démo gratuite, crédits, paiement Mobile Money, déroulement de l’examen : les réponses aux questions courantes.",
-  items: (v: { notAffiliated: string; demoCredits: number; days: number; mtn: boolean }): FaqItem[] => [
+  metaTitle: "Questions fréquentes — Passéo",
+  metaDescription: "Packs, paiement Orange Money, déroulement de l’examen : les réponses aux questions courantes.",
+  items: (v: { notAffiliated: string; guarantee: string }): FaqItem[] => [
     {
       q: "Est-ce un site officiel de telc ?",
       a: `Non. ${v.notAffiliated} Le simulateur sert à s’entraîner : il ne délivre aucun certificat.`,
     },
     { q: "En quelle langue sont les examens ?", a: "En allemand, comme à l’examen telc Deutsch B1/B2." },
     {
-      q: "Puis-je essayer sans payer ?",
-      a: `Oui. Créez un compte : vous recevez ${v.demoCredits} crédits pour l’examen de démonstration.`,
-    },
-    {
-      q: "Qu’est-ce qu’un crédit ?",
-      a: "1 crédit = 1 examen complet. Il est débité au démarrage du chronomètre, après le test audio et votre confirmation. Refaire un examen déjà remis ne coûte rien (avec un accès valable pour un examen payant).",
+      q: "Que comprend un pack ?",
+      a: "Les examens d’entraînement publiés de votre niveau, sans limite de relance, pendant la durée du pack. Le détail est sur la",
+      link: { href: "/packs", label: "page des packs" },
+      after: ".",
     },
     {
       q: "Comment payer ?",
-      a: v.mtn
-        ? "Avec Orange Money ou MTN MoMo : choisissez une offre, saisissez votre numéro, puis confirmez la demande sur votre téléphone."
-        : "Avec Orange Money : choisissez une offre, saisissez votre numéro, puis confirmez la demande sur votre téléphone. MTN MoMo n’est pas encore disponible. D’autres moyens sont proposés sur la page des tarifs lorsqu’ils sont actifs.",
+      a: "Par Orange Money : choisissez un pack, faites le transfert puis recopiez l’ID de transaction (vérification en général sous quelques heures en journée), ou payez avec CamerPay en confirmant sur votre téléphone.",
     },
     {
       q: "Est-ce un abonnement automatique ?",
-      a: `Non. Chaque paiement est ponctuel et ouvre ${v.days} jours d’accès. Rien n’est prélevé ensuite.`,
+      a: "Non. Chaque pack est un paiement unique. Rien n’est prélevé ensuite.",
     },
+    { q: "Puis-je être remboursé ?", a: v.guarantee },
     {
       q: "J’ai été débité mais mon accès n’est pas actif.",
-      a: "Ne payez pas une deuxième fois. Ouvrez « Mes paiements » : la confirmation peut prendre un moment. Si rien ne change,",
+      a: "Ne payez pas une deuxième fois. Ouvrez « Mes commandes » : la vérification peut prendre quelques heures. Si rien ne change,",
       link: { href: "/contact", label: "contactez-nous" },
       after: " avec la référence du paiement.",
     },
@@ -65,8 +62,8 @@ const fr = {
 
 const de: typeof fr = {
   title: "Häufige Fragen",
-  metaTitle: "Häufige Fragen — TELC Simulator Pro",
-  metaDescription: "Kostenlose Demo, Credits, Bezahlung mit Mobile Money, Ablauf der Prüfung: Antworten auf häufige Fragen.",
+  metaTitle: "Häufige Fragen — Passéo",
+  metaDescription: "Pakete, Bezahlung mit Orange Money, Ablauf der Prüfung: Antworten auf häufige Fragen.",
   items: (v) => [
     {
       q: "Ist das eine offizielle telc-Website?",
@@ -74,26 +71,23 @@ const de: typeof fr = {
     },
     { q: "In welcher Sprache sind die Prüfungen?", a: "Auf Deutsch, wie in der Prüfung telc Deutsch B1/B2." },
     {
-      q: "Kann ich ohne Zahlung testen?",
-      a: `Ja. Erstellen Sie ein Konto: Sie erhalten ${v.demoCredits} Credits für den Demo-Modelltest.`,
-    },
-    {
-      q: "Was ist ein Credit?",
-      a: "1 Credit = 1 komplette Prüfung. Er wird beim Start der Zeit abgebucht, nach dem Audiotest und Ihrer Bestätigung. Eine bereits abgegebene Prüfung zu wiederholen kostet nichts (bei kostenpflichtigen Prüfungen mit gültigem Zugang).",
+      q: "Was enthält ein Paket?",
+      a: "Die veröffentlichten Übungsprüfungen Ihres Niveaus, beliebig oft, während der Laufzeit. Details auf der",
+      link: { href: "/packs", label: "Paketseite" },
+      after: ".",
     },
     {
       q: "Wie bezahle ich?",
-      a: v.mtn
-        ? "Mit Orange Money oder MTN MoMo: Angebot wählen, Nummer eingeben und die Anfrage auf dem Telefon bestätigen."
-        : "Mit Orange Money: Angebot wählen, Nummer eingeben und die Anfrage auf dem Telefon bestätigen. MTN MoMo ist noch nicht verfügbar. Weitere Zahlungsarten stehen auf der Preisseite, wenn sie aktiv sind.",
+      a: "Mit Orange Money: Paket wählen, überweisen und die Transaktions-ID eintragen (Prüfung tagsüber meist innerhalb weniger Stunden), oder mit CamerPay am Telefon bestätigen.",
     },
     {
       q: "Ist es ein automatisches Abonnement?",
-      a: `Nein. Jede Zahlung ist einmalig und öffnet ${v.days} Tage Zugang. Danach wird nichts abgebucht.`,
+      a: "Nein. Jedes Paket ist eine Einmalzahlung. Danach wird nichts abgebucht.",
     },
+    { q: "Kann ich eine Erstattung bekommen?", a: v.guarantee },
     {
       q: "Der Betrag wurde abgebucht, aber mein Zugang ist nicht aktiv.",
-      a: "Bezahlen Sie nicht ein zweites Mal. Öffnen Sie „Meine Zahlungen“: Die Bestätigung kann einen Moment dauern. Ändert sich nichts,",
+      a: "Bezahlen Sie nicht ein zweites Mal. Öffnen Sie „Meine Bestellungen“: Die Prüfung kann einige Stunden dauern. Ändert sich nichts,",
       link: { href: "/contact", label: "kontaktieren Sie uns" },
       after: " mit der Zahlungsreferenz.",
     },

@@ -2,11 +2,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { LEGAL_PAGES } from "@/config/legal";
-import { PLAN_DEFINITIONS } from "@/config/plans";
 import { DEFAULT_LOCALE, parseLocale, requestLocale } from "@/i18n/config";
 import { account } from "@/i18n/messages/account";
 import { auth } from "@/i18n/messages/auth";
-import { center } from "@/i18n/messages/center";
+import { packs } from "@/i18n/messages/packs";
 import { common } from "@/i18n/messages/common";
 import { email } from "@/i18n/messages/email";
 import { faq } from "@/i18n/messages/faq";
@@ -43,16 +42,13 @@ function shape(value: unknown, path: string): string[] {
 }
 
 test("les deux langues ont exactement les mêmes textes", () => {
-  for (const [name, dictionary] of Object.entries({ account, auth, center, common, email, faq, landing, preparation, pricing, system })) {
+  for (const [name, dictionary] of Object.entries({ account, auth, common, email, faq, landing, packs, preparation, pricing, system })) {
     assert.deepEqual(shape(dictionary.de, name), shape(dictionary.fr, name), name);
   }
 });
 
-test("chaque offre et chaque page légale a ses textes dans les deux langues", () => {
+test("chaque page légale a ses textes dans les deux langues", () => {
   for (const locale of ["fr", "de"] as const) {
-    for (const plan of PLAN_DEFINITIONS) {
-      assert.ok(pricing[locale].plans[plan.id].features.length > 0, `${locale} ${plan.id}`);
-    }
     for (const page of LEGAL_PAGES) {
       assert.ok(common[locale].legal.links[page.href], `${locale} ${page.href}`);
     }

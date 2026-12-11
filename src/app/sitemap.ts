@@ -7,7 +7,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const base = siteUrl();
   return [
     "/",
-    "/pricing",
+    "/packs",
     "/vorbereitung",
     ...allLessonSlugs().map((slug) => `/vorbereitung/${slug}`),
     ...LEGAL_PAGES.map((page) => page.href),

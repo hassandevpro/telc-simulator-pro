@@ -21,13 +21,22 @@ export async function sendPaymentReceiptSafely(providerRef: string): Promise<voi
         amount: true,
         currency: true,
         seats: true,
+        order: {
+          select: {
+            pack: { select: { name: true, level: true } },
+            entitlement: { select: { expiresAt: true } },
+          },
+        },
         user: { select: { email: true, planExpiresAt: true } },
       },
     });
     if (!payment?.user?.email) return;
     // Sièges de centre : leurs propres dates, affichées dans l'espace centre.
     const isCenter = payment.plan === "CENTER";
-    const planName = isCenter
+    const order = payment.order;
+    const planName = order
+      ? `${order.pack.name} ${order.pack.level}`
+      : isCenter
       ? `Centre (${payment.seats ?? 0} places)`
       : payment.plan === "PREMIUM"
         ? "Premium"
@@ -38,11 +47,12 @@ export async function sendPaymentReceiptSafely(providerRef: string): Promise<voi
         reference: providerRef,
         plan: planName,
         amount: formatAmountFr(payment.amount, payment.currency),
-        accessUntil:
-          !isCenter && payment.user.planExpiresAt
+        accessUntil: order?.entitlement
+          ? formatDateFr(order.entitlement.expiresAt)
+          : !isCenter && payment.user.planExpiresAt
             ? formatDateFr(payment.user.planExpiresAt)
             : null,
-        credits: isCenter ? null : creditsForPlan(payment.plan),
+        credits: order || isCenter ? null : creditsForPlan(payment.plan),
       }),
       new Promise<never>((_, reject) => {
         timer = setTimeout(() => reject(new Error("délai d'envoi dépassé")), SEND_TIMEOUT_MS);

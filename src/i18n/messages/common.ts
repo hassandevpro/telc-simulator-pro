@@ -6,13 +6,13 @@ const fr = {
   },
   nav: {
     preparation: "Préparation",
-    pricing: "Tarifs",
+    pricing: "Packs",
     login: "Connexion",
     register: "S’inscrire",
     app: "Mon espace",
   },
   footer: {
-    tagline: "TELC Simulator Pro — simulation de l’examen telc Deutsch B1/B2.",
+    tagline: "Passéo — simulation de l’examen telc Deutsch B1/B2.",
     notAffiliated:
       "Service indépendant, non affilié à telc gGmbH. « telc » est une marque de telc gGmbH.",
   },
@@ -22,7 +22,7 @@ const fr = {
       "/faq": "FAQ",
       "/contact": "Contact",
       "/cgv": "CGU / CGV",
-      "/remboursement": "Remboursement et crédits",
+      "/remboursement": "Remboursement",
       "/confidentialite": "Confidentialité",
       "/mentions-legales": "Mentions légales",
     } as Record<string, string>,
@@ -41,13 +41,13 @@ const de: typeof fr = {
   },
   nav: {
     preparation: "Vorbereitung",
-    pricing: "Preise",
+    pricing: "Pakete",
     login: "Anmelden",
     register: "Registrieren",
     app: "Zur App",
   },
   footer: {
-    tagline: "TELC Simulator Pro — Prüfungssimulation für telc Deutsch B1/B2.",
+    tagline: "Passéo — Prüfungssimulation für telc Deutsch B1/B2.",
     notAffiliated:
       "Unabhängiges Angebot, kein offizielles Produkt der telc gGmbH. „telc“ ist eine Marke der telc gGmbH.",
   },
@@ -57,7 +57,7 @@ const de: typeof fr = {
       "/faq": "Häufige Fragen",
       "/contact": "Kontakt",
       "/cgv": "AGB",
-      "/remboursement": "Erstattung und Credits",
+      "/remboursement": "Erstattung",
       "/confidentialite": "Datenschutz",
       "/mentions-legales": "Impressum",
     },

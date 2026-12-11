@@ -208,47 +208,23 @@ export async function getPartAudioLocation(
 
 /**
  * Examens proposables au candidat selon son plan : la démonstration pour
- * tous, le catalogue publié à partir du plan Student (config/plans.ts).
+ * Examens publiés des niveaux ouverts par un pack actif.
  */
 export async function listAvailableExams(
-  plan?: string,
+  levels: readonly Level[],
 ): Promise<{ examId: string; title: string; level: Level }[]> {
-  const exams: { examId: string; title: string; level: Level }[] = [];
-  const { planIncludesFullCatalog } = await import("@/config/plans");
-  const fullCatalog = planIncludesFullCatalog(plan);
-  let demoImportListed = false;
-  try {
-    const published = await db.exam.findMany({
-      where: { isPublished: true },
-      orderBy: { createdAt: "desc" },
-      select: { id: true, title: true, level: true },
-    });
-    for (const exam of published) {
-      const isDemoImport = exam.title === DEMO_IMPORT_TITLE;
-      // La démo (import éditable) reste offerte à TOUS, y compris Free ;
-      // le reste du catalogue est réservé aux plans payants.
-      if (!fullCatalog && !isDemoImport) continue;
-      exams.push({
-        examId: exam.id,
-        // Affiche le titre « propre » de la démo (sans le suffixe technique).
-        title: isDemoImport ? DEMO_B2_CONTENT.title : exam.title,
-        level: exam.level as Level,
-      });
-      if (isDemoImport) demoImportListed = true;
-    }
-  } catch {
-    // Base indisponible : seule la fixture de démonstration est proposée.
-  }
-  // Repli fixture uniquement si l'import éditable n'est pas déjà proposé,
-  // pour éviter deux entrées « démo » qui pointent vers le même contenu.
-  if (!demoImportListed) {
-    exams.push({
-      examId: DEMO_B2_CONTENT.examId,
-      title: DEMO_B2_CONTENT.title,
-      level: DEMO_B2_CONTENT.level,
-    });
-  }
-  return exams;
+  if (levels.length === 0) return [];
+  const published = await db.exam.findMany({
+    where: { isPublished: true, level: { in: [...levels] } },
+    orderBy: { createdAt: "desc" },
+    select: { id: true, title: true, level: true },
+  });
+  return published.map((exam) => ({
+    examId: exam.id,
+    // L'import éditable du premier Modelltest garde un titre propre.
+    title: exam.title === DEMO_IMPORT_TITLE ? "telc Deutsch B2 — Modelltest 1" : exam.title,
+    level: exam.level as Level,
+  }));
 }
 
 /*

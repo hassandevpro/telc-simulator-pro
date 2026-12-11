@@ -6,9 +6,7 @@ import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { paymentRateLimit } from "@/lib/payments/rate-limit";
 import { db } from "@/lib/db";
-import { CENTER_SEAT_PRICE, getPlanPrice } from "@/config/pricing";
-import { prepareCenterPurchase, quoteErrorResponse } from "@/lib/center-purchase";
-import { guardPlanPurchase } from "@/lib/plan-purchase";
+import { openOrder, parseExamDate, sellablePack } from "@/lib/orders";
 import {
   CAMERPAY_PAYMENT_METHOD,
   initiateCamerPayPayment,
@@ -20,39 +18,17 @@ import {
  * CFA et renvoie le lien de règlement.
  *
  * CETTE ROUTE N'ACTIVE RIEN. Elle crée une trace `Payment` PENDING et parle à
- * CamerPay ; le plan, les crédits et les sièges ne sont accordés que par le
- * webhook, après vérification de signature ET relecture serveur. Le retour
- * navigateur n'est qu'un affichage.
- *
- * Couvre STUDENT, PREMIUM et CENTER (achat de sièges au quota). Les routes
- * Stripe et Flutterwave ne sont pas touchées.
+ * CamerPay ; la commande n'est validée (et l'accès ouvert) que par le webhook,
+ * après vérification de signature ET relecture serveur. Le retour navigateur
+ * n'est qu'un affichage.
  */
 
-const schema = z
-  .object({
-    plan: z.enum(["STUDENT", "PREMIUM", "CENTER"]),
-    // CENTER uniquement — ignoré pour les autres plans.
-    // Tant que le centre a des sièges actifs : « renew » (période suivante,
-    // à la fin de la période payée) ou « add » (sièges en plus, au prorata).
-    mode: z.enum(["renew", "add"]).optional(),
-    seats: z
-      .number()
-      .int()
-      .min(CENTER_SEAT_PRICE.minSeats)
-      .max(CENTER_SEAT_PRICE.maxSeats)
-      .optional(),
-    // Numéro du payeur. Facultatif : à défaut on retombe sur User.phone.
-    phone: z.string().min(6).max(25).optional(),
-  })
-  .superRefine((value, ctx) => {
-    if (value.plan === "CENTER" && value.seats === undefined) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["seats"],
-        message: "Anzahl Plätze erforderlich.",
-      });
-    }
-  });
+const schema = z.object({
+  packId: z.string().max(40),
+  examDate: z.string().max(10).optional(),
+  // Numéro du payeur. Facultatif : à défaut on retombe sur User.phone.
+  phone: z.string().min(6).max(25).optional(),
+});
 
 /**
  * Fenêtre pendant laquelle une tentative INABOUTIE est réutilisée plutôt que
@@ -80,44 +56,14 @@ export async function POST(request: Request) {
   if (!parsed.success) {
     return NextResponse.json({ error: t.invalidData }, { status: 400 });
   }
-  const { plan } = parsed.data;
-
-  // Gardes d'achat : plan sans échéance, Student pendant Premium (lib/plan-purchase.ts).
-  const blocked = await guardPlanPurchase(user.id, plan, locale);
-  if (blocked) return blocked;
-
-  // ── Montant : décidé ICI, jamais lu depuis la requête ──────────────────
-  let amount: number;
-  let seats: number | null = null;
-  let centerMode: string | null = null;
-  let periodDays: number | null = null;
-  if (plan === "CENTER") {
-    seats = parsed.data.seats ?? 0;
-    // Devis sur l'état RÉEL des sièges (nouveau / renouvellement / ajout au
-    // prorata) : lib/center-pricing.ts.
-    const quote = await prepareCenterPurchase({
-      userId: user.id,
-      seats,
-      requested: parsed.data.mode,
-      currency: "XAF",
-    });
-    if (!quote.ok) {
-      const failure = quoteErrorResponse(quote, locale);
-      return NextResponse.json(failure.body, { status: failure.status });
-    }
-    amount = Math.round(quote.quote.amount);
-    centerMode = quote.quote.mode;
-    periodDays = quote.quote.mode === "ADD" ? quote.quote.billedDays : null;
-  } else {
-    const price = getPlanPrice(plan);
-    if (!price) {
-      return NextResponse.json({ error: t.invalidPlan }, { status: 400 });
-    }
-    amount = Math.round(price.xaf);
+  // ── Pack et montant : décidés ICI, jamais lus depuis la requête ────────
+  const pack = await sellablePack(parsed.data.packId);
+  if (!pack) {
+    return NextResponse.json({ error: t.invalidPlan }, { status: 400 });
   }
-  if (amount <= 0) {
-    return NextResponse.json({ error: t.invalidAmount }, { status: 400 });
-  }
+  const amount = pack.priceXaf;
+  // Étiquette du paiement dans l'historique des prestataires.
+  const plan = pack.tier === "reussite" ? ("PREMIUM" as const) : ("STUDENT" as const);
 
   // ── Numéro du payeur : proposé par le client, VALIDÉ par le serveur ────
   // La valeur envoyée à CamerPay est celle qui sort de la normalisation, pas
@@ -148,6 +94,12 @@ export async function POST(request: Request) {
   const origin = new URL(request.url).origin;
 
   try {
+    const order = await openOrder({
+      userId: user.id,
+      pack,
+      paymentMethod: "camerpay",
+      examDate: parseExamDate(parsed.data.examDate),
+    });
     // Réutilise une tentative inaboutie (cf. RETRY_WINDOW_MS) — sinon
     // nouvelle facture. `providerRef` EST le merchant_invoice_id.
     const reusable = await db.payment.findFirst({
@@ -156,12 +108,8 @@ export async function POST(request: Request) {
         provider: "CAMERPAY",
         status: "PENDING",
         providerTxId: null,
-        plan,
+        orderId: order.id,
         amount,
-        currency: "XAF",
-        seats,
-        centerMode,
-        periodDays,
         createdAt: { gt: new Date(Date.now() - RETRY_WINDOW_MS) },
       },
       orderBy: { createdAt: "desc" },
@@ -176,9 +124,7 @@ export async function POST(request: Request) {
           provider: "CAMERPAY",
           providerRef: invoiceId,
           plan,
-          seats,
-          centerMode,
-          periodDays,
+          orderId: order.id,
           amount,
           currency: "XAF",
           status: "PENDING",

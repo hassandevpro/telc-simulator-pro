@@ -8,7 +8,6 @@ import {
   DAY,
   createUser,
   integrationSkip,
-  jsonRequest,
   resetDatabase,
   selectTestDatabase,
 } from "./helpers/pg";
@@ -25,14 +24,12 @@ mock.module("@/lib/auth", {
 let db: typeof import("@/lib/db").db;
 let billing: typeof import("@/lib/billing");
 let seats: typeof import("@/lib/center-seats");
-let joinRoute: (request: Request) => Promise<Response>;
 
 before(async () => {
   if (integrationSkip) return;
   db = (await import("@/lib/db")).db;
   billing = await import("@/lib/billing");
   seats = await import("@/lib/center-seats");
-  joinRoute = (await import("@/app/api/center/join/route")).POST;
 });
 
 after(async () => {
@@ -117,31 +114,6 @@ test("membres au-delà des sièges actifs : seuls les plus anciens gardent l'acc
     data: { expiresAt: new Date(Date.now() - 1000) },
   });
   assert.equal(await billing.getEffectivePlanForUser("m1"), "FREE");
-});
-
-test("adhésions SIMULTANÉES pour la dernière place : une seule passe", { skip: integrationSkip }, async () => {
-  // Plusieurs tours, 20 candidats chacun : sans verrou, la course (deux
-  // lectures « 0 membre » avant la première écriture) se produit à coup sûr.
-  for (let round = 0; round < 5; round += 1) {
-    await resetDatabase(db);
-    await createUser(db, { id: "owner", plan: "FREE", planExpiresAt: null });
-    await billing.activatePlanByRef(await pendingPayment("owner", "CENTER", 1));
-    const center = await db.center.findUniqueOrThrow({ where: { ownerId: "owner" } });
-    const candidates = Array.from({ length: 20 }, (_, index) => `j${index}`);
-    for (const id of candidates) await createUser(db, { id, plan: "FREE", planExpiresAt: null });
-
-    // POST lit l'identité de façon SYNCHRONE à l'appel (premier `await
-    // auth()`) : chaque requête porte donc bien son propre candidat.
-    const responses = await Promise.all(
-      candidates.map((id) => {
-        auth.userId = id;
-        return joinRoute(jsonRequest("/api/center/join", "POST", { code: center.inviteCode }));
-      }),
-    );
-    const ok = responses.filter((response) => response.status === 200).length;
-    assert.equal(ok, 1, `tour ${round}`);
-    assert.equal(await db.user.count({ where: { centerId: center.id } }), 1);
-  }
 });
 
 test("SUPER_ADMIN qui achète des sièges : reste SUPER_ADMIN", { skip: integrationSkip }, async () => {

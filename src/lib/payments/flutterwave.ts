@@ -46,7 +46,7 @@ export async function createFlutterwavePayment(
       payment_options:
         "card,mobilemoneyfranco,mobilemoneyghana,mobilemoneyuganda,mobilemoneyrwanda,mobilemoneyzambia,mobilemoneytanzania,ussd,banktransfer,barter",
       customizations: {
-        title: "TELC Simulator Pro",
+        title: "Passéo",
         description: "Zugang zu den Modelltests",
       },
     }),

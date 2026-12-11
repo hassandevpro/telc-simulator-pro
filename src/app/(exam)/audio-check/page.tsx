@@ -1,4 +1,6 @@
+import { redirect } from "next/navigation";
 import { AudioCheck } from "@/components/exam/AudioCheck";
+import { requireSessionExamAccess } from "@/lib/exam-access";
 
 /**
  * Test casque obligatoire. La session concernée est passée en paramètre
@@ -23,6 +25,9 @@ export default async function AudioCheckPage({
       </div>
     );
   }
+
+  const guard = await requireSessionExamAccess(session);
+  if (guard?.kind === "no-pack") redirect("/packs");
 
   return <AudioCheck sessionId={session} />;
 }

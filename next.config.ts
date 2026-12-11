@@ -4,6 +4,13 @@ import { securityHeaders } from "./src/config/security-headers";
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   // Évalué au BUILD : changer NEXT_PUBLIC_SUPABASE_URL exige un nouveau build.
+  // Offre « centres » retirée : les anciens liens mènent aux packs.
+  async redirects() {
+    return [
+      { source: "/center", destination: "/packs", permanent: false },
+      { source: "/join/:path*", destination: "/packs", permanent: false },
+    ];
+  },
   async headers() {
     return [
       {

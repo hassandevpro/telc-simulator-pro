@@ -152,7 +152,7 @@ export function PaymentTracker({
       ) : null}
       {state === "failed" ? (
         <Link
-          href="/pricing"
+          href="/packs"
           className="inline-flex w-full items-center justify-center rounded-sm bg-accent px-3 py-2 text-[13px] font-medium text-white"
         >
           {t.retry}

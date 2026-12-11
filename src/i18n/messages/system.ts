@@ -3,12 +3,12 @@
 const fr = {
   seo: {
     home: {
-      title: "Simulateur d’examen telc B1/B2 — TELC Simulator Pro",
+      title: "Simulateur d’examen telc B1/B2 — Passéo",
       description:
-        "Entraînez-vous à l’examen telc Deutsch B1 et B2 : démo gratuite, chronomètre, écoute unique, correction immédiate. Paiement par Orange Money.",
+        "Entraînez-vous à l’examen telc Deutsch B1 et B2 : chronomètre, écoute unique, correction immédiate. Paiement par Orange Money.",
     },
     pricing: {
-      title: "Tarifs en FCFA — TELC Simulator Pro",
+      title: "Tarifs en FCFA — Passéo",
       description:
         "Prix des offres en FCFA pour s’entraîner à l’examen telc B1/B2. Paiement ponctuel par Orange Money.",
     },
@@ -17,7 +17,7 @@ const fr = {
     title: "Page introuvable",
     text: "Cette adresse n’existe pas ou n’existe plus.",
     home: "Retour à l’accueil",
-    preparation: "Voir la préparation gratuite",
+    preparation: "Voir la préparation",
   },
   error: {
     title: "Un problème est survenu",
@@ -34,12 +34,12 @@ const fr = {
 const de: typeof fr = {
   seo: {
     home: {
-      title: "telc B1/B2 Prüfungssimulator — TELC Simulator Pro",
+      title: "telc B1/B2 Prüfungssimulator — Passéo",
       description:
-        "Üben Sie für telc Deutsch B1 und B2: kostenlose Demo, Timer, einmaliges Hören, sofortige Auswertung. Bezahlung mit Orange Money.",
+        "Üben Sie für telc Deutsch B1 und B2: Timer, einmaliges Hören, sofortige Auswertung. Bezahlung mit Orange Money.",
     },
     pricing: {
-      title: "Preise in FCFA — TELC Simulator Pro",
+      title: "Preise in FCFA — Passéo",
       description:
         "Preise in FCFA für das Training zur Prüfung telc B1/B2. Einmalige Zahlung mit Orange Money.",
     },
@@ -48,7 +48,7 @@ const de: typeof fr = {
     title: "Seite nicht gefunden",
     text: "Diese Adresse existiert nicht oder nicht mehr.",
     home: "Zur Startseite",
-    preparation: "Zur kostenlosen Vorbereitung",
+    preparation: "Zur Vorbereitung",
   },
   error: {
     title: "Etwas ist schiefgelaufen",

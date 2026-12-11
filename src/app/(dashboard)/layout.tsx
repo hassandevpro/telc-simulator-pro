@@ -1,9 +1,8 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
-import { creditBalanceFor } from "@/lib/center-seats";
-import { db } from "@/lib/db";
-import { getCurrentUserPlan } from "@/lib/billing";
+import { getAccessState } from "@/lib/entitlements";
+import { formatDate } from "@/lib/payments/payment-state";
 import { AccountMenu } from "@/components/account";
 import { CookieNotice } from "@/components/legal/CookieNotice";
 import { LegalLinks } from "@/components/legal/LegalLinks";
@@ -19,7 +18,8 @@ import { getLocale } from "@/i18n/server";
 export default async function DashboardLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
-  const t = account[await getLocale()].nav;
+  const locale = await getLocale();
+  const t = account[locale].nav;
   const session = await auth();
   const role = session?.user?.role;
   const userId = session?.user?.id;
@@ -27,24 +27,14 @@ export default async function DashboardLayout({
   // passe changé, compte supprimé) est renvoyée ici vers la connexion.
   if (!userId) redirect("/login");
 
-  // Un acheteur self-service devient CENTER_ADMIN, mais son JWT ne le
-  // reflète qu'à la reconnexion : on affiche « Mein Zentrum » dès qu'il
-  // possède un centre en base.
-  const ownsCenter =
-    role === "CENTER_ADMIN"
-      ? true
-      : userId
-        ? !!(await db.center
-            .findUnique({ where: { ownerId: userId }, select: { id: true } })
-            .catch(() => null))
-        : false;
-
-  // Infos du compte pour le menu (avatar) : plan effectif + solde de crédits.
-  const plan = await getCurrentUserPlan();
-  let credits = 0;
-  if (userId) {
-    credits = await creditBalanceFor(db, userId).catch(() => 0);
-  }
+  const state = await getAccessState(userId);
+  const access = state.isAdmin
+    ? "∞"
+    : state.levels.length
+      ? state.levels
+          .map((level) => `${level} · ${account[locale].untilShort(formatDate(state.until[level]!, locale))}`)
+          .join(", ")
+      : account[locale].noPack;
 
   return (
     <div className="tactile min-h-screen">
@@ -54,7 +44,7 @@ export default async function DashboardLayout({
             href="/dashboard"
             className="text-[13px] font-semibold tracking-wide"
           >
-            TELC SIMULATOR PRO
+            PASSÉO
           </Link>
           <nav className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px] text-muted">
             <Link href="/dashboard" className="hover:text-foreground">
@@ -67,10 +57,8 @@ export default async function DashboardLayout({
             <AccountMenu
               name={session?.user?.name ?? ""}
               email={session?.user?.email ?? ""}
-              plan={plan}
-              credits={credits}
+              access={access}
               isSuperAdmin={role === "SUPER_ADMIN"}
-              ownsCenter={ownsCenter}
             />
           </nav>
         </div>

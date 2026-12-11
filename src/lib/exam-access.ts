@@ -2,10 +2,8 @@ import "server-only";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { getEffectivePlanForUser } from "@/lib/billing";
-import { planIncludesFullCatalog } from "@/config/plans";
 import { DEMO_B2_CONTENT } from "@/lib/demo-b2-content";
-import { DEMO_IMPORT_TITLE } from "@/lib/exam-content";
+import { hasLevelAccess } from "@/lib/entitlements";
 import { sessionDurationSeconds } from "@/lib/session-server";
 import type { Level } from "@/types/exam";
 
@@ -27,37 +25,37 @@ import type { Level } from "@/types/exam";
  */
 
 /**
- * Un examen est GRATUIT — accessible à tous, y compris FREE — s'il s'agit du
- * Modelltest de démonstration : la fixture codée en dur, ou sa copie
- * éditable importée en base. C'est exactement la règle qu'applique
- * listAvailableExams, reprise ici pour que la démo reste offerte.
- */
-export async function isFreeExam(examId: string): Promise<boolean> {
-  if (examId === DEMO_B2_CONTENT.examId) return true;
-  try {
-    const exam = await db.exam.findUnique({
-      where: { id: examId },
-      select: { title: true },
-    });
-    return exam?.title === DEMO_IMPORT_TITLE;
-  } catch {
-    // Base indisponible : on échoue FERMÉ (aucun accès payant accordé).
-    return false;
-  }
-}
-
-/**
  * L'utilisateur a-t-il le droit d'accéder au contenu de cet examen ?
- * Démo → toujours. Sinon → plan effectif lu en base (achat immédiat pris en
- * compte, abonnement expiré rétrogradé, cascade centre appliquée).
+ * Il faut un pack ACTIF sur le niveau de l'examen, et un examen publié.
+ * Le SUPER_ADMIN accède à tout (relecture avant publication). Aucun examen
+ * n'est gratuit. Base indisponible : on échoue FERMÉ.
  */
 export async function hasExamAccess(
   userId: string,
   examId: string,
 ): Promise<boolean> {
-  if (await isFreeExam(examId)) return true;
-  const plan = await getEffectivePlanForUser(userId);
-  return planIncludesFullCatalog(plan);
+  try {
+    const user = await db.user.findUnique({
+      where: { id: userId },
+      select: { role: true },
+    });
+    if (!user) return false;
+    if (user.role === "SUPER_ADMIN") return true;
+    const exam = await db.exam.findUnique({
+      where: { id: examId },
+      select: { level: true, isPublished: true },
+    });
+    if (!exam) {
+      // Fixture de démonstration (base sans import) : soumise au même pack.
+      return examId === DEMO_B2_CONTENT.examId
+        ? await hasLevelAccess(userId, DEMO_B2_CONTENT.level)
+        : false;
+    }
+    return exam.isPublished && (await hasLevelAccess(userId, exam.level));
+  } catch (cause) {
+    console.error("[exam-access] vérification impossible", cause);
+    return false;
+  }
 }
 
 export interface SessionExamAccess {
@@ -69,6 +67,7 @@ export interface SessionExamAccess {
 export type SessionExamGuard =
   | ({ kind: "ok" } & SessionExamAccess)
   | { kind: "not-started" }
+  | { kind: "no-pack" }
   | null;
 
 /**
@@ -79,12 +78,12 @@ export type SessionExamGuard =
  * de la session) si :
  *  - l'utilisateur n'est pas authentifié ;
  *  - la session n'existe pas ou ne lui APPARTIENT pas ;
- *  - il n'a pas (ou plus) le droit d'accéder à l'examen.
+ *
+ * Renvoie `no-pack` quand la session est à lui mais qu'aucun pack actif ne
+ * couvre ce niveau (les pages renvoient vers /packs).
  *
  * Renvoie `not-started` tant que l'épreuve n'a pas démarré : le CONTENU d'un
- * examen n'est servi qu'après le démarrage, c'est-à-dire après le débit du
- * crédit (sinon une session créée puis jamais démarrée donnerait à lire tout
- * l'examen gratuitement).
+ * examen n'est servi qu'après le démarrage, c'est-à-dire avec un pack actif.
  *
  * EXCEPTION VOLONTAIRE — épreuve en cours : tant que l'échéance SERVEUR
  * n'est pas passée, l'accès est maintenu même sans droit courant (une
@@ -109,6 +108,7 @@ export async function requireSessionExamAccess(
   });
   if (!row || row.userId !== userId) return null;
   if (row.startedAt === null || row.status === "AUDIO_CHECK") {
+    if (!(await hasExamAccess(userId, row.examId))) return { kind: "no-pack" };
     return { kind: "not-started" };
   }
 
@@ -118,7 +118,7 @@ export async function requireSessionExamAccess(
     Date.now() <= row.startedAt.getTime() + durationMs;
   if (inFlight) return { kind: "ok", userId, examId: row.examId };
 
-  if (!(await hasExamAccess(userId, row.examId))) return null;
+  if (!(await hasExamAccess(userId, row.examId))) return { kind: "no-pack" };
   return { kind: "ok", userId, examId: row.examId };
 }
 
@@ -130,6 +130,7 @@ export async function requireSessionExam(
   sessionId: string,
 ): Promise<SessionExamAccess | null> {
   const guard = await requireSessionExamAccess(sessionId);
+  if (guard?.kind === "no-pack") redirect("/packs");
   if (guard?.kind === "not-started") {
     redirect(`/audio-check?session=${encodeURIComponent(sessionId)}`);
   }

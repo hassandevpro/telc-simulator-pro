@@ -9,6 +9,7 @@ import { z } from "zod";
 import { signIn } from "next-auth/react";
 import { Button, Card } from "@/components/ui";
 import { GoogleButton } from "./GoogleButton";
+import { getPack } from "@/config/packs";
 import { useLocale } from "@/i18n/LocaleProvider";
 import { auth } from "@/i18n/messages/auth";
 
@@ -41,9 +42,10 @@ const inputClass =
 /** Inscription : POST /api/auth/register puis connexion automatique. */
 export function RegisterForm() {
   const router = useRouter();
-  // Venu du bouton « Essayer la démo » : vers l'examen. Sinon : vers les tarifs.
-  // Deux destinations fixes, jamais une adresse lue dans l'URL.
-  const afterSignup = useSearchParams().get("demo") === "1" ? "/dashboard" : "/pricing?welcome=1";
+  // Venu d'une carte de pack : vers son paiement. Destination construite à
+  // partir d'un pack CONNU, jamais d'une adresse lue dans l'URL.
+  const pack = getPack(useSearchParams().get("pack") ?? "");
+  const afterSignup = pack ? `/checkout/${pack.id}` : "/packs";
   const t = auth[useLocale()];
   const [serverError, setServerError] = useState<string | null>(null);
   const [registeredEmail, setRegisteredEmail] = useState<string | null>(null);
@@ -111,7 +113,7 @@ export function RegisterForm() {
         </p>
         <p className="mt-4 text-[12px] text-muted">
           <Link
-            href="/login"
+            href={pack ? `/login?callbackUrl=/checkout/${pack.id}` : "/login"}
             className="text-accent underline underline-offset-2"
           >
             {t.register.toLogin}
@@ -191,7 +193,7 @@ export function RegisterForm() {
       <p className="mt-4 text-[12px] text-muted">
         {t.register.already}{" "}
         <Link
-          href="/login"
+          href={pack ? `/login?callbackUrl=/checkout/${pack.id}` : "/login"}
           className="text-accent underline underline-offset-2"
         >
           {t.register.login}

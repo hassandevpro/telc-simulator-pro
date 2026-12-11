@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   description:
     "Éditeur, hébergement et contact du simulateur d’entraînement à l’examen telc.",
   alternates: { canonical: "/mentions-legales" },
-  title: "Mentions légales — TELC Simulator Pro",
+  title: "Mentions légales — Passéo",
 };
 
 export default function LegalNoticePage() {

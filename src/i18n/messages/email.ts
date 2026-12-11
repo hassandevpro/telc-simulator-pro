@@ -6,14 +6,14 @@
 const fr = {
   fallback: "Si le bouton ne fonctionne pas, copiez ce lien :",
   verify: {
-    subject: "Confirmez votre adresse e-mail – TELC Simulator Pro",
-    title: "Bienvenue sur TELC Simulator Pro",
+    subject: "Confirmez votre adresse e-mail – Passéo",
+    title: "Bienvenue sur Passéo",
     body: "Confirmez votre adresse e-mail pour activer votre compte. Le lien est valable 24 heures.",
     button: "Confirmer mon adresse",
     text: "Confirmez votre adresse e-mail :",
   },
   reset: {
-    subject: "Réinitialiser votre mot de passe – TELC Simulator Pro",
+    subject: "Réinitialiser votre mot de passe – Passéo",
     title: "Nouveau mot de passe",
     intro:
       "Vous avez demandé à changer votre mot de passe. Ce lien est valable 30 minutes et ne fonctionne qu'une fois.",
@@ -26,14 +26,14 @@ const fr = {
 const de: typeof fr = {
   fallback: "Falls der Button nicht funktioniert, kopieren Sie diesen Link:",
   verify: {
-    subject: "Bestätigen Sie Ihre E-Mail-Adresse – TELC Simulator Pro",
-    title: "Willkommen bei TELC Simulator Pro",
+    subject: "Bestätigen Sie Ihre E-Mail-Adresse – Passéo",
+    title: "Willkommen bei Passéo",
     body: "Bitte bestätigen Sie Ihre E-Mail-Adresse, um Ihr Konto zu aktivieren. Der Link ist 24 Stunden gültig.",
     button: "E-Mail bestätigen",
     text: "Bestätigen Sie Ihre E-Mail-Adresse:",
   },
   reset: {
-    subject: "Passwort zurücksetzen – TELC Simulator Pro",
+    subject: "Passwort zurücksetzen – Passéo",
     title: "Neues Passwort",
     intro:
       "Sie möchten Ihr Passwort ändern. Dieser Link ist 30 Minuten gültig und funktioniert nur einmal.",

@@ -19,6 +19,7 @@ const ALERTS = {
   "statut-indisponible": "CamerPay n’a pas pu être interrogé pour vérifier une confirmation.",
   "verification-refusee": "La relecture chez CamerPay ne confirme pas une confirmation reçue.",
   "activation-echec": "Un paiement vérifié n’a pas pu être activé.",
+  "preuve-manuelle": "Un paiement Orange Money attend votre vérification (Administration → Commandes).",
   reconciliation: "La revérification des paiements en attente a rencontré des échecs.",
 } as const;
 

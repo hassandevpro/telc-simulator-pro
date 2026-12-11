@@ -6,7 +6,6 @@ import { buildSessionState } from "@/lib/session-server";
 import {
   expireIfOverdue,
   expireSession,
-  previewCreditCharge,
   saveSessionAnswers,
   startSession,
   type LifecycleError,
@@ -62,9 +61,6 @@ export async function GET(
   // passée est fermée ici, quoi que le navigateur affiche.
   row.status = (await expireIfOverdue(row)) as typeof row.status;
   const state = buildSessionState(row);
-  if (row.status === "AUDIO_CHECK") {
-    state.creditPreview = await previewCreditCharge(guard.userId, sessionId, row.examId);
-  }
   return NextResponse.json(state);
 }
 
